@@ -1,7 +1,7 @@
 {
   "name": "dsh-keen",
-  "version": "0.2.1",
-  "description": "Search Markdown notes in DeepSeek Harness. Connect a notes folder, a Keen configuration or a dedicated MCP endpoint.",
+  "version": "0.2.2",
+  "description": "A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and reranking, read-only.",
   "author": "bsbofmusic",
   "license": "MITNC-1.0",
   "keywords": [
@@ -45,8 +45,8 @@
     "catalog": {
       "category": "tool",
       "summary": {
-        "en": "Search Markdown notes with Keen through the DSH MCP manager.",
-        "zh": "通过 DSH 内置的 MCP 管理器接入 Keen，搜索和回读 Markdown 笔记。"
+        "en": "A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and reranking, read-only.",
+        "zh": "给 DSH 装一把纯 Rust 的 Markdown 混合搜索刀。BM25、向量、精排全齐，只读不改原文件。"
       }
     }
   }
