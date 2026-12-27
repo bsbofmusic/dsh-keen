@@ -1,7 +1,8 @@
 {
   "name": "dsh-keen",
-  "version": "0.1.2",
-  "description": "DeepSeek Harness (DSH) zero-runtime MCP bridge for keen — read-only Rust search for Markdown vaults.",
+  "version": "0.2.0",
+  "description": "Search Markdown notes in DeepSeek Harness. Connect a notes folder, a Keen configuration or a dedicated MCP endpoint.",
+  "author": "bsbofmusic",
   "license": "MITNC-1.0",
   "keywords": [
     "dsh-plugin",
@@ -15,17 +16,27 @@
     "type": "git",
     "url": "https://github.com/bsbofmusic/dsh-keen.git"
   },
-  "homepage": "https://github.com/bsbofmusic/keen",
+  "homepage": "https://github.com/bsbofmusic/dsh-keen",
   "bugs": {
     "url": "https://github.com/bsbofmusic/dsh-keen/issues"
   },
   "files": [
     "cordis.patch.yml",
+    "setup.mjs",
+    "download.mjs",
+    "locale/*.json",
+    "icon.png",
     "README.md",
     "LICENSE"
   ],
+  "exports": {
+    ".": "./setup.mjs",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.png"
+  },
   "engines": {
-    "dsh": ">=0.2.0-0"
+    "dsh": ">=0.3.0-rc.5"
   },
   "dsh": {
     "bundle": {
@@ -34,8 +45,8 @@
     "catalog": {
       "category": "tool",
       "summary": {
-        "en": "Zero-runtime stdio MCP bridge for keen — read-only Rust search for Markdown vaults.",
-        "zh": "零运行时 stdio MCP 桥接插件，为 DSH 接入 keen 只读 Markdown 记忆库检索。"
+        "en": "Search Markdown notes with Keen through the DSH MCP manager.",
+        "zh": "通过 DSH 内置的 MCP 管理器接入 Keen，搜索和回读 Markdown 笔记。"
       }
     }
   }

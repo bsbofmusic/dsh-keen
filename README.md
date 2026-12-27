@@ -1,191 +1,61 @@
-# dsh-keen
+# Keen for DeepSeek Harness
 
-`dsh-keen` is the **DeepSeek Harness (DSH) plugin wrapper / shell around [`keen`](https://github.com/bsbofmusic/keen)** — a zero-runtime `@deepseek-ai/dsh-mcp-client` bridge that exposes `keen mcp` as a first-class DSH plugin card and the `mcp__keen__keen_search` tool (plus `keen_get`, `keen_metadata`, `keen_status`, and `keen_doctor`).
+[中文说明](#中文说明) · [Keen engine](https://github.com/bsbofmusic/keen) · [Releases](https://github.com/bsbofmusic/dsh-keen/releases)
 
-> **No settings UI panel yet:** `dsh-keen` currently does **not** ship a Web GUI settings page. Configure collections, embeddings, rerankers, and switches through the `keen` CLI, `~/.config/keen/config.toml`, or your agent.
+Search Markdown notes from DSH. Install the bundle, then tell DSH which folder, Keen configuration or dedicated MCP endpoint to use. Setup runs only on request. The [DSH MCP manager](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.5/packages/mcp/mcp-manager/README.md#declaring-a-server-as-its-own-row) connects directly to Keen and discovers its tools. Keen owns indexing, search, models and refreshes.
 
-English | [中文](#中文说明)
+## Get started
 
-## How It Works
+Use DSH Web or Desktop with the MCP manager and profile hot reload, version 0.3.0-rc.5 or later. In **Plugins → Discover**, use the [Keen index](https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json). Alternatively, install `github:bsbofmusic/dsh-keen` under **Add plugin**. The connection is initially off. Installation alone never downloads Keen or reads notes.
 
-```text
-DSH agent -> mcp__keen__keen_search -> @deepseek-ai/dsh-mcp-client (stdio) -> keen mcp -> read-only vault index
-```
+Ask DSH to “connect Keen to my Markdown folder at /home/me/notes” or enter **one** command in chat. Supply an absolute path on the DSH host. Spaces are fine, without quotes.
 
-No wrapper code or npm runtime dependencies are bundled — `package.json` points DSH directly at `cordis.patch.yml`.
+| Starting point | Example | What happens |
+| --- | --- | --- |
+| Markdown folder | `/keen /home/me/notes` | Keen creates a private offline keyword index. |
+| Working Keen defaults | `/keen local` | Reuse the configured collections and index without rebuilding. |
+| Keen config file | `/keen /home/me/keen.toml` | Keen builds a separate keyword index with `--no-embed`. To reuse a specific index, give the agent both the config and index directory paths. |
+| Existing MCP gateway | `/keen https://example.org/mcp/keen` | Connect to the dedicated endpoint over Streamable HTTP. No local engine is needed. |
 
-## Prerequisites
+After connection, ask DSH to find a note and quote the matching lines. For large results, request `view="files"` then read by ID. Test or switch the connection under **Plugins → Connectors → keen** when Connectors is enabled. `keen_doctor` checks index health separately.
 
-1. Install [`keen`](https://github.com/bsbofmusic/keen) and confirm the `keen` binary is on `PATH`.
-2. Initialize and index at least one Markdown vault collection:
+## Operating notes
 
-```bash
-keen init
-keen update
-```
-
-## Install & Update
-
-Install directly from GitHub:
-
-```bash
-dsh plugin --profile web add github:bsbofmusic/dsh-keen
-```
-
-Update to the latest commit/release:
-
-```bash
-dsh plugin --profile web up --latest dsh-keen
-```
-
-Restart your DSH profile (`dsh --profile web`) after installing or updating.
-
-## Configuration
-
-### 1. Plugin bridge (`cordis.patch.yml`)
-
-What `dsh-keen` mounts into your DSH profile:
-
-```yaml
-- insert:
-  - id: mcp-keen
-    name: '@deepseek-ai/dsh-mcp-client'
-    config:
-      serverName: keen
-      transport: stdio
-      command: keen
-      args: ['mcp']
-      reconnect:
-        enabled: true
-```
-
-Common profile-level overrides:
-
-- **Absolute binary path**: if DSH does not inherit your shell `PATH`, override `command` with the full path to `keen`.
-- **Custom config or index location**: set `KEEN_CONFIG` and `KEEN_INDEX_DIR` in your DSH environment (or pass `env` overrides to `mcp-keen`).
-- **Remote / shared daemon**: override `transport` to `streamable-http` with `url` if running `keen` behind an HTTP MCP proxy.
-- **Multiple vaults side by side**: adjust `serverName` or add `personaPrefix` to keep tool names distinct.
-
-### 2. `keen` config file
-
-`keen` reads its configuration from:
-
-- Linux / macOS: `~/.config/keen/config.toml` (index dir: `~/.local/state/keen`)
-- Windows: `%APPDATA%\keen\config.toml` (index dir: `%LOCALAPPDATA%\keen`)
-
-Override either path with `KEEN_CONFIG` and `KEEN_INDEX_DIR`.
-
-## Agent Routing Guide
-
-Use **`mcp__keen__keen_search`** vs **`grep` / `glob` / `rg`** deliberately:
-
-| Task | Preferred Tool | Why |
-| :--- | :--- | :--- |
-| Conceptual recall, paraphrased questions, cross-note synthesis across Markdown vaults | `mcp__keen__keen_search` | Hybrid/ranked retrieval with section-aware snippets, line ranges, and frontmatter filtering |
-| Read exact lines/chunks returned by a search hit | `mcp__keen__keen_get` | Reads indexed chunks by `ids` or live file lines by `path` (`from_line`, `max_lines`) |
-| Check available frontmatter filter fields/values | `mcp__keen__keen_metadata` | Shows real YAML frontmatter schema before filtering |
-| Exact string, symbol, regex, or code lookup in a known repo/directory | `rg` / `grep` / `glob` | Zero-latency literal matching on live files |
-| File discovery by filename pattern | `glob` | Direct filesystem match |
-
-## Quick Verification
-
-```bash
-keen status                              # Verify collections, counts, and active switches
-keen doctor                              # Check key files, config, and index health
-dsh plugin --profile web list            # Confirm dsh-keen is registered in the profile
-```
-
----
+- The command and `dsh_keen_setup` use the same setup function. The agent needs full access or one-call approval. The saved connection applies to all sessions in this profile. Existing custom settings and duplicate names should be managed in Connectors.
+- Local setup prefers `keen` on the host's PATH. If missing, it caches the latest [official release](https://github.com/bsbofmusic/keen/releases/latest) after checking the GitHub asset SHA-256. This requires GitHub access and `tar` with xz support on Linux/macOS or Windows `tar.exe` with ZIP support. Supported release targets are Linux/macOS x64 and arm64, Windows x64. For an air-gapped host, preinstall Keen. Avoid unrelated npm packages named `keen` or `keen-cli`.
+- New data and the optional executable live under the DSH home in `data/dsh-keen` and `cache/dsh-keen`, separated by profile. Disabling or uninstalling keeps them. The bundle does not change PATH, add a daemon or proxy searches. For manual setup, `keen init --path ./notes` builds a new index and `keen index` refreshes it.
+- Use trusted HTTPS or loopback endpoints. Keep credentials in Connectors, outside chat and URLs. A `shared` catalog can coexist with `keen`. Keep one owner of `keen`, including disabled manager dictionary entries. An existing gateway should replace the local transport on the same `mcp-keen` row.
+- Keen leaves Markdown files unchanged. Later searches may refresh the derived index or send queries and passages to providers configured in Keen. For offline keyword queries use `mode="lexical"`.
+- Upgrading from v0.1.2 keeps the row ID and `mcp__keen__` namespace. Remove any old module-name assertion from a profile override. Run `/keen local` for an existing default setup. For profiles without a manager, such as stock ACP or headless, keep the [direct bridge](https://github.com/bsbofmusic/dsh-keen/tree/v0.1.2).
 
 ## 中文说明
 
-`dsh-keen` 是 [`keen`](https://github.com/bsbofmusic/keen) 的 **DeepSeek Harness（DSH）插件外壳 / 零运行时桥接包**，通过 `@deepseek-ai/dsh-mcp-client` 将 `keen mcp` 挂载为 DSH 一等插件卡片，并向 Agent 暴露 `mcp__keen__keen_search` 等 5 个只读检索工具（`keen_search`、`keen_get`、`keen_metadata`、`keen_status`、`keen_doctor`）。
+`dsh-keen` 负责首次接入。DSH 原生管理连接、启停和工具发现，所有检索直接交给 [Keen 本体](https://github.com/bsbofmusic/keen/blob/main/README.zh-CN.md)。
 
-> **暂无设置面板：** `dsh-keen` 目前**不提供** Web GUI 设置页面。集合、嵌入模型、重排器和开关统一通过 `keen` CLI、`~/.config/keen/config.toml` 或 Agent 进行配置。
+### 安装后只需给一次配置
 
-### 工作方式
+使用带 MCP 管理器和热重载的 DSH Web 或 Desktop，版本从 0.3.0-rc.5 起。在「插件 → 发现」添加 [Keen 索引源](https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json)，或通过「添加插件」安装 `github:bsbofmusic/dsh-keen`。初装时连接关闭，不下载引擎、不扫描笔记。
 
-```text
-DSH Agent -> mcp__keen__keen_search -> @deepseek-ai/dsh-mcp-client (stdio) -> keen mcp -> 只读记忆库索引
-```
+直接告诉 DSH「用 Keen 接入我的笔记目录 /home/me/notes」，或在对话框输入下列任意一条。请使用 **DSH 所在机器**的绝对路径，路径含空格也无需引号。
 
-包内不包含额外包装代码或运行时依赖，`package.json` 直接通过 `cordis.patch.yml` 挂载 MCP 客户端。
+| 你已有的资料 | 示例 | 首次接入行为 |
+| --- | --- | --- |
+| 一个 Markdown 目录 | `/keen /home/me/notes` | 由 Keen 建立独立的离线关键词索引。 |
+| 正在使用的默认 Keen 配置和索引 | `/keen local` | 直接复用，不重建。 |
+| 一份 Keen 配置 | `/keen /home/me/keen.toml` | 用 `--no-embed` 单独建关键词索引。已有专用索引时，把配置文件和索引目录两个路径一起告诉 DSH 即可复用。 |
+| 已有共享网关 | `/keen https://example.org/mcp/keen` | 直连专用端点，无需本地引擎。 |
 
-### 前置条件
+看到已连接后，让 DSH「找一篇关于现金流的笔记，并回读命中原文」。启用连接器后，可在「插件 → 连接器 → keen」测试、切换或停用连接。索引健康单独看 `keen_doctor`。
 
-1. 安装 [`keen`](https://github.com/bsbofmusic/keen) 并确保 `keen` 位于 `PATH` 中。
-2. 初始化并构建至少一个 Markdown 记忆库集合的索引：
+### 边界与升级
 
-```bash
-keen init
-keen update
-```
-
-### 安装与更新
-
-从 GitHub 直接安装：
-
-```bash
-dsh plugin --profile web add github:bsbofmusic/dsh-keen
-```
-
-更新到最新版本：
-
-```bash
-dsh plugin --profile web up --latest dsh-keen
-```
-
-安装或更新后重启 `dsh --profile web` 即可生效。
-
-### 配置说明
-
-#### 1. 插件桥接配置（`cordis.patch.yml`）
-
-```yaml
-- insert:
-  - id: mcp-keen
-    name: '@deepseek-ai/dsh-mcp-client'
-    config:
-      serverName: keen
-      transport: stdio
-      command: keen
-      args: ['mcp']
-      reconnect:
-        enabled: true
-```
-
-常见覆盖项：
-
-- **绝对路径**：若 DSH 未继承终端 `PATH`，将 `command` 覆盖为 `keen` 的绝对路径。
-- **自定义配置 / 索引目录**：设置环境变量 `KEEN_CONFIG` 与 `KEEN_INDEX_DIR`，或在 `mcp-keen` 中传入 `env`。
-- **远端 HTTP 模式**：如通过 HTTP MCP 代理运行，可将 `transport` 改为 `streamable-http` 并配置 `url`。
-- **多记忆库并行**：调整 `serverName` 或设置 `personaPrefix` 区分工具前缀。
-
-#### 2. `keen` 配置文件路径
-
-- Linux / macOS：`~/.config/keen/config.toml`（索引目录：`~/.local/state/keen`）
-- Windows：`%APPDATA%\keen\config.toml`（索引目录：`%LOCALAPPDATA%\keen`）
-
-可用环境变量 `KEEN_CONFIG` 和 `KEEN_INDEX_DIR` 覆盖。
-
-### Agent 工具路由建议
-
-| 场景 | 优先工具 | 原因 |
-| :--- | :--- | :--- |
-| 记忆库语义检索、概念召回、跨笔记归纳 | `mcp__keen__keen_search` | 混合排序检索，返回片段、行号与 frontmatter 过滤能力 |
-| 按 ID 或路径精读命中片段/原文行 | `mcp__keen__keen_get` | 支持按 `ids` 或 `path`（`from_line`/`max_lines`）只读读取 |
-| 查询集合实际的 YAML frontmatter 字段分布 | `mcp__keen__keen_metadata` | 过滤前确认真实字段与取值 |
-| 代码仓库内的精确字符串、正则或符号查找 | `rg` / `grep` / `glob` | 实时文件精确匹配，零索引延迟 |
-| 按文件名通配查找文件 | `glob` | 直接匹配文件系统 |
-
-### 快速验证
-
-```bash
-keen status                              # 查看集合状态、文档数与生效开关
-keen doctor                              # 检查配置、密钥与索引健康
-dsh plugin --profile web list            # 确认 dsh-keen 已在 profile 中注册
-```
+- 配置对当前 Profile 的所有会话生效。Agent 使用 `dsh_keen_setup` 需要完整权限或本次授权。已有自定义连接时请在连接器里调整。密钥交给凭据管理，不要放进聊天或 URL。远程使用可信 HTTPS 或本机回环地址。
+- 本地优先使用 PATH 中的 Keen。缺少时从 [Keen 官方发行页](https://github.com/bsbofmusic/keen/releases/latest) 下载并校验 SHA-256。Linux 和 macOS 支持 x64、arm64，需 `tar` 支持 xz。Windows x64 需系统 `tar.exe` 支持 ZIP。离线环境请提前安装 Keen。npm 同名包属于其他项目。
+- 新建资料和按需下载的程序分别保存在 DSH 主目录的 `data/dsh-keen` 与 `cache/dsh-keen` 下，按 Profile 隔离。停用或卸载会保留它们。插件不改 PATH、不加守护进程。手动新建索引用 `keen init --path ./notes`，增量刷新用 `keen index`。
+- `shared` 等不同名的共享目录可以共存。`keen` 只保留一个注册来源，管理器字典里的同名禁用项也会占名。使用网关时切换原有连接即可，无需再注册一份。
+- Keen 不改写 Markdown。后续检索可能在后台更新索引，或向已配置的外部模型发送查询和候选片段。纯关键词查询可指定 `mode="lexical"`。
+- 从 v0.1.2 升级保留 `mcp-keen` 和 `mcp__keen__` 前缀。若覆盖层固定了旧模块名，先去掉旧 `name` 断言。原有默认配置用 `/keen local` 接回。未加载管理器的 ACP、headless 等环境可沿用[直连版](https://github.com/bsbofmusic/dsh-keen/tree/v0.1.2)。
 
 ## License
 
-MIT + NO CLAUDE License (`MITNC-1.0`). See [`LICENSE`](./LICENSE).
+[MIT + NO CLAUDE](https://github.com/bsbofmusic/dsh-keen/blob/main/LICENSE) (MITNC-1.0). The [Keen icon](https://github.com/bsbofmusic/keen/blob/v0.6.5/docs/assets/keen-logo.png) uses the same license.

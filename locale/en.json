@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Keen note search",
+    "description": "Run /keen with a Markdown folder, a Keen TOML file, a dedicated MCP URL or local for existing defaults. Local setup downloads missing Keen from GitHub. A folder starts offline. Manage the connection in Plugins → Connectors. Keen controls background refresh and external models."
+  }
+}

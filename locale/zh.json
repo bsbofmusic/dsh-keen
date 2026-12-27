@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Keen 笔记检索",
+    "description": "输入 /keen 加笔记目录、Keen 配置路径或专用 MCP 地址。已有默认配置用 /keen local。缺少引擎时从 GitHub 下载，目录模式默认离线。在「插件 → 连接器」管理连接。后台刷新和外部模型由 Keen 控制。"
+  }
+}
