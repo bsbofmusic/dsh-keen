@@ -15,7 +15,7 @@
         "en": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
         "zh": "给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。"
       },
-      "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/030352b08b0fb7266e6744c43c72ed3cc9f90013/icon.png",
+      "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/0cf38126846b3df967d6c1426859865208d2d6c3/icon.png",
       "author": "bsbofmusic",
       "homepage": "https://github.com/bsbofmusic/dsh-keen",
       "repository": {
@@ -23,12 +23,12 @@
       },
       "versions": [
         {
-          "version": "0.2.6",
-          "publishTimestamp": 1798391859,
+          "version": "0.2.7",
+          "publishTimestamp": 1798392422,
           "source": {
             "type": "git",
             "url": "https://github.com/bsbofmusic/dsh-keen",
-            "commit": "030352b08b0fb7266e6744c43c72ed3cc9f90013"
+            "commit": "0cf38126846b3df967d6c1426859865208d2d6c3"
           },
           "engines": {
             "dsh": ">=0.3.0-rc.5"
