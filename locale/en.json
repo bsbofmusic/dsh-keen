@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and reranking, read-only. No settings UI yet; configure via Keen CLI, config.toml, or your agent.",
+    "description": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only. No settings UI yet; configure via Keen CLI, config.toml, or your agent.",
     "detail": "README.md"
   }
 }

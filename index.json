@@ -12,10 +12,10 @@
         "zh": "Keen"
       },
       "description": {
-        "en": "A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and reranking, read-only.",
-        "zh": "给 DSH 装一把纯 Rust 的 Markdown 混合搜索刀。BM25、向量、精排全齐，只读不改原文件。"
+        "en": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
+        "zh": "给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。"
       },
-      "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/c2e5cfb3f9e544aebac8ad4470e905162ed1eb27/icon.png",
+      "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/95de3991ad679ea55a9b195c08962e6ed8322d9d/icon.png",
       "author": "bsbofmusic",
       "homepage": "https://github.com/bsbofmusic/dsh-keen",
       "repository": {
@@ -23,12 +23,12 @@
       },
       "versions": [
         {
-          "version": "0.2.3",
-          "publishTimestamp": 1798391398,
+          "version": "0.2.5",
+          "publishTimestamp": 1798391540,
           "source": {
             "type": "git",
             "url": "https://github.com/bsbofmusic/dsh-keen",
-            "commit": "c2e5cfb3f9e544aebac8ad4470e905162ed1eb27"
+            "commit": "95de3991ad679ea55a9b195c08962e6ed8322d9d"
           },
           "engines": {
             "dsh": ">=0.3.0-rc.5"

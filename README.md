@@ -2,7 +2,7 @@
 
 [中文说明](#中文说明) · [Keen engine](https://github.com/bsbofmusic/keen) · [Releases](https://github.com/bsbofmusic/dsh-keen/releases)
 
-A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and reranking, read-only.
+The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.
 
 ```bash
 dsh plugin --profile web add github:bsbofmusic/dsh-keen
@@ -57,7 +57,7 @@ dsh plugin --profile web list            # Confirm dsh-keen is registered
 
 ## 中文说明
 
-给 DSH 装一把纯 Rust 的 Markdown 混合搜索刀。BM25、向量、精排全齐，只读不改原文件。
+给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。
 
 ```bash
 dsh plugin --profile web add github:bsbofmusic/dsh-keen
