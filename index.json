@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Keen for DSH",
+    "zh": "Keen 笔记检索"
+  },
+  "plugins": [
+    {
+      "name": "dsh-keen",
+      "title": {
+        "en": "Keen note search",
+        "zh": "Keen 笔记检索"
+      },
+      "description": {
+        "en": "Search Markdown notes with Keen through the DSH MCP manager.",
+        "zh": "通过 DSH 内置的 MCP 管理器接入 Keen，搜索和回读 Markdown 笔记。"
+      },
+      "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/bd60527bfcbb9ffcf865e6ca320846d4d15c0870/icon.png",
+      "author": "bsbofmusic",
+      "homepage": "https://github.com/bsbofmusic/dsh-keen",
+      "repository": {
+        "url": "https://github.com/bsbofmusic/dsh-keen"
+      },
+      "versions": [
+        {
+          "version": "0.2.1",
+          "publishTimestamp": 1798389338,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/bsbofmusic/dsh-keen",
+            "commit": "bd60527bfcbb9ffcf865e6ca320846d4d15c0870"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.5"
+          }
+        }
+      ]
+    }
+  ]
+}
