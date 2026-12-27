@@ -12,10 +12,10 @@
         "zh": "Keen"
       },
       "description": {
-        "en": "Search your local Markdown notes and past records by both exact keywords and meaning — read-only, never edits your files.",
-        "zh": "让 DSH 同时按关键词和意思搜索你的本地 Markdown 笔记与历史记录，只读不改原文件。"
+        "en": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
+        "zh": "给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。"
       },
-      "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/bc284d531d8be54a5a3d01295e7663ac6525984d/icon.png",
+      "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/95de3991ad679ea55a9b195c08962e6ed8322d9d/icon.png",
       "author": "bsbofmusic",
       "homepage": "https://github.com/bsbofmusic/dsh-keen",
       "repository": {
@@ -23,12 +23,12 @@
       },
       "versions": [
         {
-          "version": "0.2.4",
-          "publishTimestamp": 1798391422,
+          "version": "0.2.5",
+          "publishTimestamp": 1798391540,
           "source": {
             "type": "git",
             "url": "https://github.com/bsbofmusic/dsh-keen",
-            "commit": "bc284d531d8be54a5a3d01295e7663ac6525984d"
+            "commit": "95de3991ad679ea55a9b195c08962e6ed8322d9d"
           },
           "engines": {
             "dsh": ">=0.3.0-rc.5"
