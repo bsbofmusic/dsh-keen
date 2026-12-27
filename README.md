@@ -40,6 +40,8 @@ Run **one** command in chat (use an absolute path on the DSH host):
 
 Manage or toggle the live connection under **Plugins → Connectors → keen**.
 
+Keen 0.7 can search older indexes read-only. To update one, back up its index directory, run `keen migrate --collection all --config PATH --index-dir DIR` with the paths shown by setup, then retry `/keen`. Migration needs no model. Setup keeps working binaries. Upgrade via your package manager or put the new `keen` on the DSH host’s `PATH` to override a cached copy.
+
 ## For agents
 
 - **Routing rule**: Use `mcp__keen__keen_search` for notes, concepts, paraphrased questions, and vault history. Use `rg` / `grep` / `glob` for exact strings, symbols, code, and filename patterns.
@@ -92,6 +94,8 @@ dsh plugin --profile web add github:bsbofmusic/dsh-keen
 | 专用 MCP 端点 | `/keen https://example.org/mcp/keen` | Streamable HTTP 直连，无需本地程序 |
 
 连接后可在「插件 → 连接器 → keen」测试、切换或停用。
+
+Keen 0.7 仍能只读检索旧库。要更新，先备份索引目录，按接入提示的路径手动运行 `keen migrate --collection all --config PATH --index-dir DIR`，再重试 `/keen`。迁移无需模型。插件不会自动升级可用的引擎。请用原包管理器升级，或把新版 `keen` 放到 DSH 主机的 `PATH` 中，优先于缓存版本使用。
 
 ### 给 Agent 的规则
 

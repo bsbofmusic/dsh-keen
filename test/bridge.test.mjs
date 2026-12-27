@@ -67,6 +67,51 @@ test('a vault path builds a private offline index, leaving existing config and n
   await assert.rejects(prepare({ source: env.KEEN_CONFIG, indexDir: join(root, 'unknown-index') }, profile, signal))
 })
 
+test('legacy indexes stay searchable and only suggest manual migration with the active paths', { skip: process.platform === 'win32' }, async t => {
+  const { prepare } = await import('../setup.mjs')
+  const home = mkdtempSync(join(tmpdir(), 'keen legacy-'))
+  const profile = { home, name: 'demo' }
+  const cache = join(home, 'cache', 'dsh-keen', 'demo', `${process.platform}-${process.arch}`)
+  const command = join(cache, 'keen')
+  const source = join(home, 'notes.toml')
+  const log = join(home, 'calls')
+  const path = process.env.PATH
+  t.after(() => { process.env.PATH = path; rmSync(home, { recursive: true }) })
+  mkdirSync(cache, { recursive: true })
+  writeFileSync(source, '')
+  writeFileSync(command, `#!/bin/sh
+echo "$1" >> "$PATH/calls"
+case "$1" in
+  --version) echo '{"name":"keen","version":"0.7.0"}' ;;
+  mcp) echo '--index-dir' ;;
+  status) echo '{"collections":[{"built":true,"chunks":1,"vector_backend":"sqlite-vec"}]}' ;;
+  *) echo "$KEEN_CONFIG" > "$PATH/calls.config"
+     echo "$KEEN_INDEX_DIR" > "$PATH/calls.index"
+     echo 'secret uses legacy vectors. Run \`keen migrate --collection <name>\` before indexing' >&2
+     exit 1 ;;
+esac\n`, { mode: 0o700 })
+  process.env.PATH = home
+  t.mock.method(globalThis, 'fetch', assert.fail)
+  const signal = AbortSignal.timeout(5000)
+  for (const input of [home, source]) {
+    await assert.rejects(prepare({ source: input }, profile, signal), ({ message }) => {
+      const config = readFileSync(log + '.config', 'utf8').trim()
+      const index = readFileSync(log + '.index', 'utf8').trim()
+      assert(message.includes(`'${command}' migrate --collection all --config '${config}' --index-dir '${index}'`))
+      assert.match(message, /back up.*retry \/keen/i)
+      assert.doesNotMatch(message, /secret|<name>/)
+      return true
+    })
+  }
+  for (const args of [{ source: 'local' }, { source, indexDir: home }]) {
+    let hint
+    const config = await prepare(args, profile, signal, text => { hint = text })
+    assert.equal(config.command, command)
+    assert.match(hint, /read-only/i)
+  }
+  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n').filter(c => !['--version', 'mcp'].includes(c)), ['init', 'index', 'status', 'status'])
+})
+
 test('a remote endpoint needs no host files and accepts no inline credentials', async () => {
   assert.ok(pkg.exports['.'], 'missing first-run entry')
   const { prepare } = await import('../setup.mjs')

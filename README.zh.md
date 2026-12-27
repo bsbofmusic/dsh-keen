@@ -40,6 +40,8 @@ dsh plugin --profile web add github:bsbofmusic/dsh-keen
 
 连接后可在「插件 → 连接器 → keen」测试、切换或停用。
 
+Keen 0.7 仍能只读检索旧库。要更新，先备份索引目录，按接入提示的路径手动运行 `keen migrate --collection all --config PATH --index-dir DIR`，再重试 `/keen`。迁移无需模型。插件不会自动升级可用的引擎。请用原包管理器升级，或把新版 `keen` 放到 DSH 主机的 `PATH` 中，优先于缓存版本使用。
+
 ## 给 Agent 的规则
 
 - **路由规则**：查笔记、概念、历史决策和模糊表达用 `mcp__keen__keen_search`；查代码、精确字符串、符号和文件名用 `rg` / `grep` / `glob`。

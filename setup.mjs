@@ -56,7 +56,16 @@ async function executable(profile, signal) {
   return cached
 }
 
-export async function prepare({ source, indexDir, collections }, profile, signal) {
+function migrationHint(command, env) {
+  const windows = process.platform === 'win32'
+  const quote = value => `'${value.replaceAll("'", windows ? "''" : "'\\''")}'`
+  const exe = command === binary ? binary : (windows ? '& ' : '') + quote(command)
+  const config = env.KEEN_CONFIG ? ` --config ${quote(env.KEEN_CONFIG)}` : ''
+  const index = env.KEEN_INDEX_DIR ? ` --index-dir ${quote(env.KEEN_INDEX_DIR)}` : ''
+  return `旧索引只读。更新前请备份索引目录，手动迁移后重试 /keen。Legacy indexes are read-only. Back up the index directory, run this manually, then retry /keen (${windows ? 'PowerShell' : 'sh'}):\n${exe} migrate --collection all${config}${index}`
+}
+
+export async function prepare({ source, indexDir, collections }, profile, signal, notify) {
   if (!source || /[\0\r\n]|\$\{/.test(source + (indexDir ?? ''))) throw new Error(usage)
   if (/^https?:\/\//i.test(source)) {
     const url = new URL(source)
@@ -82,6 +91,9 @@ export async function prepare({ source, indexDir, collections }, profile, signal
       return JSON.parse(result.stdout)
     } catch (error) {
       signal.throwIfAborted()
+      if (['init', 'index'].includes(args[0]) && [error.stderr, error.stdout].some(s => s?.includes('uses legacy vectors. Run `keen migrate'))) {
+        throw new Error(migrationHint(command, env))
+      }
       if (error.stderr?.includes('no collections to index') || error.stdout?.includes('no collections to index')) {
         throw new Error('没有默认集合。Tell DSH which collections to index with this TOML file.')
       }
@@ -104,6 +116,9 @@ export async function prepare({ source, indexDir, collections }, profile, signal
   if (!status.collections.some(c => c.built && !c.error && c.chunks > 0 &&
       (!collections || collections.includes('all') || collections.includes(c.name)))) {
     throw new Error('No indexed Markdown. Check the folder, or run keen index for your existing configuration.')
+  }
+  if (status.collections.some(c => c.vector_backend === 'sqlite-vec')) {
+    notify?.(migrationHint(command, { KEEN_CONFIG: process.env.KEEN_CONFIG, KEEN_INDEX_DIR: status.index_dir, ...env }))
   }
   return { serverName: 'keen', transport: 'stdio', command, args: ['mcp'], ...(Object.keys(env).length ? { env } : {}) }
 }
@@ -139,7 +154,8 @@ async function connect(ctx, args, signal) {
     }
   }
   if (!wasOff) await active(before)
-  const config = await prepare(args, ctx.profileContext, signal)
+  let hint = ''
+  const config = await prepare(args, ctx.profileContext, signal, text => { hint = `\n${text}` })
   const client = ctx.mcpClientHost
   const probe = await client.probe(client.validate(config, ['keen']), { signal })
   if (!probe.ok || !probe.closeConfirmed || probe.cleanupError || !['keen_search', 'keen_get'].every(k => probe.toolNames.includes(k))) {
@@ -172,7 +188,7 @@ async function connect(ctx, args, signal) {
       const status = servers.find(s => s.name === 'keen')?.status
       if (status?.state === 'connected') {
         await active(config)
-        return `Keen 已连接 / connected · ${status.toolCount} tools · ${config.transport}`
+        return `Keen 已连接 / connected · ${status.toolCount} tools · ${config.transport}${hint}`
       }
       if (status?.state === 'failed') break
     }
