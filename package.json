@@ -1,6 +1,6 @@
 {
   "name": "dsh-keen",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness (DSH) zero-runtime MCP bridge for keen — read-only Rust search for Markdown vaults.",
   "license": "MITNC-1.0",
   "keywords": [

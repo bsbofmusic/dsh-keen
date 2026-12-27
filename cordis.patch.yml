@@ -1,10 +1,10 @@
 - insert:
-    "@deepseek-ai/dsh-mcp-client":
-      id: mcp-keen
+  - id: mcp-keen
+    name: '@deepseek-ai/dsh-mcp-client'
+    config:
       serverName: keen
       transport: stdio
       command: keen
-      args:
-        - mcp
+      args: ['mcp']
       reconnect:
         enabled: true
