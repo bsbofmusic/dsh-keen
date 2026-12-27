@@ -1,6 +1,6 @@
 {
   "name": "dsh-keen",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and reranking, read-only.",
   "author": "bsbofmusic",
   "license": "MITNC-1.0",
@@ -27,6 +27,7 @@
     "locale/*.json",
     "icon.png",
     "README.md",
+    "README.zh.md",
     "LICENSE"
   ],
   "exports": {
@@ -49,5 +50,6 @@
         "zh": "给 DSH 装一把纯 Rust 的 Markdown 混合搜索刀。BM25、向量、精排全齐，只读不改原文件。"
       }
     }
-  }
+  },
+  "icon": "./icon.png"
 }

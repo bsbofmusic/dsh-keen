@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "给 DSH 装一把纯 Rust 的 Markdown 混合搜索刀。BM25、向量、精排全齐，只读不改原文件。 目前不提供设置面板，配置交给 Agent 或改 Keen 配置。"
+    "description": "给 DSH 装一把纯 Rust 的 Markdown 混合搜索刀。BM25、向量、精排全齐，只读不改原文件。 目前不提供设置面板，配置交给 Agent 或改 Keen 配置。",
+    "detail": "README.zh.md"
   }
 }

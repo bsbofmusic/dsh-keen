@@ -8,7 +8,7 @@ A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and 
 dsh plugin --profile web add github:bsbofmusic/dsh-keen
 ```
 
-Or add the Discover index (`https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json`) under **Plugins → Discover** (with **Custom plugin indexes** enabled in **Plugins → Experimental plugins**). Requires DSH 0.3.0-rc.5+ (Web or Desktop).
+Or add the [Discover index](https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json) under **Plugins → Discover** (enable **Custom plugin indexes** in **Plugins → Experimental plugins**). Requires DSH 0.3.0-rc.5+ (Web or Desktop).
 
 > No settings UI yet; configure via Keen CLI, `~/.config/keen/config.toml`, or your agent.
 
@@ -61,7 +61,7 @@ dsh plugin --profile web list            # Confirm dsh-keen is registered
 dsh plugin --profile web add github:bsbofmusic/dsh-keen
 ```
 
-或在「插件 → 实验性插件」开启「自定义插件索引」后，在「发现」添加索引源：`https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json`。需要 DSH 0.3.0-rc.5+（Web 或 Desktop）。
+或在「插件 → 实验性插件」开启「自定义插件索引」后，在「发现」添加 [Keen 索引源](https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json)。需要 DSH 0.3.0-rc.5+（Web 或 Desktop）。
 
 > 目前不提供设置面板，配置交给 Agent 或改 `~/.config/keen/config.toml` / Keen CLI。
 
