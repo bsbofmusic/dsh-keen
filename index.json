@@ -1,19 +1,19 @@
 {
   "format": 1,
   "title": {
-    "en": "Keen for DSH",
-    "zh": "Keen 笔记检索"
+    "en": "Keen",
+    "zh": "Keen"
   },
   "plugins": [
     {
       "name": "dsh-keen",
       "title": {
-        "en": "Keen note search",
-        "zh": "Keen 笔记检索"
+        "en": "Keen",
+        "zh": "Keen"
       },
       "description": {
-        "en": "Search Markdown notes with Keen through the DSH MCP manager.",
-        "zh": "通过 DSH 内置的 MCP 管理器接入 Keen，搜索和回读 Markdown 笔记。"
+        "en": "A sharp Rust hybrid search blade for Markdown vaults in DSH. BM25, vectors, and reranking, read-only.",
+        "zh": "给 DSH 装一把纯 Rust 的 Markdown 混合搜索刀。BM25、向量、精排全齐，只读不改原文件。"
       },
       "icon": "https://raw.githubusercontent.com/bsbofmusic/dsh-keen/bd60527bfcbb9ffcf865e6ca320846d4d15c0870/icon.png",
       "author": "bsbofmusic",
@@ -23,12 +23,12 @@
       },
       "versions": [
         {
-          "version": "0.2.1",
-          "publishTimestamp": 1798389338,
+          "version": "0.2.2",
+          "publishTimestamp": 1798391043,
           "source": {
             "type": "git",
             "url": "https://github.com/bsbofmusic/dsh-keen",
-            "commit": "bd60527bfcbb9ffcf865e6ca320846d4d15c0870"
+            "commit": "ae1379c84d09ff818057f0f8d43cfea5c4278449"
           },
           "engines": {
             "dsh": ">=0.3.0-rc.5"
