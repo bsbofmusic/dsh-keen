@@ -1,5 +1,5 @@
 - insert:
-    - id: mcp-keen
+    - id: dsh-keen-server
       name: '@deepseek-ai/dsh-mcp-manager/server'
       disabled: true
       config:

@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
-export async function download(dir, binary, cancel, env) {
+export async function download(dir, binary, cancel, env, usable) {
   const win = process.platform === 'win32'
   const os = { linux: 'unknown-linux-musl', darwin: 'apple-darwin', win32: 'pc-windows-msvc' }[process.platform]
   const cpu = { x64: 'x86_64', arm64: 'aarch64' }[process.arch]
@@ -40,6 +40,7 @@ export async function download(dir, binary, cancel, env) {
     })
     if (!stdout.length) throw new Error('Keen release contains no executable.')
     await writeFile(join(stage, binary), stdout, { mode: 0o700 })
+    if (!await usable(join(stage, binary))) throw new Error('Downloaded Keen could not start. Check execution permissions or install Keen manually.')
     await rename(join(stage, binary), join(dir, binary))
   } finally {
     await rm(stage, { recursive: true, force: true })

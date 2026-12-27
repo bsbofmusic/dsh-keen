@@ -13,14 +13,14 @@ const { loadOverlayPatches, composeEntries, evaluatePluginCompatibility } = awai
 const { default: Manager } = await import(host.resolve('@deepseek-ai/dsh-mcp-manager'))
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 const patch = loadOverlayPatches('dsh', resolve(import.meta.dirname, '..', pkg.dsh.bundle.patch))
-const shared = { id: 'catalog', name: '@deepseek-ai/dsh-mcp-client',
+const shared = { id: 'mcp-keen', name: '@deepseek-ai/dsh-mcp-client',
   config: { serverName: 'shared', transport: 'stdio', command: 'catalog' } }
 const layers = [[{ insert: [shared] }], patch]
 const [existing, row, setup] = composeEntries(layers, assert.fail)
 
 test('keep the catalog and allow a profile to replace just the Keen transport', () => {
   assert.deepEqual(existing, shared)
-  assert.equal(row.id, 'mcp-keen')
+  assert.equal(row.id, 'dsh-keen-server')
   assert.equal(row.name, '@deepseek-ai/dsh-mcp-manager/server')
   assert.deepEqual(row.config, { serverName: 'keen', transport: 'stdio', command: 'keen', args: ['mcp'] })
   const config = { serverName: 'keen', transport: 'streamable-http', url: 'https://example.org/mcp/keen' }
@@ -77,6 +77,22 @@ test('a remote endpoint needs no host files and accepts no inline credentials', 
   }
 })
 
+test('only explicitly selected non-default collections get indexed', async t => {
+  const { prepare } = await import('../setup.mjs')
+  const home = mkdtempSync(join(tmpdir(), 'keen-select-'))
+  t.after(() => rmSync(home, { recursive: true }))
+  const source = join(home, 'manual.toml')
+  writeFileSync(join(home, 'note.md'), '# One\n\nSelected text.\n')
+  writeFileSync(source, '[provider]\nkind="none"\n' + ['optin', 'other'].map(key =>
+    `[[collections]]\nname="${key}"\npath=${JSON.stringify(home)}\nembed=false\n`).join(''))
+  const profile = { home, name: 'demo' }
+  const signal = AbortSignal.timeout(5000)
+  await assert.rejects(prepare({ source }, profile, signal), /collection/i)
+  const { env } = await prepare({ source, collections: ['optin'] }, profile, signal)
+  assert(existsSync(join(env.KEEN_INDEX_DIR, 'collections', 'optin.sqlite')))
+  assert(!existsSync(join(env.KEEN_INDEX_DIR, 'collections', 'other.sqlite')))
+})
+
 test('an unverified release cannot publish an executable', async t => {
   const { download } = await import('../download.mjs')
   const root = mkdtempSync(join(tmpdir(), 'dsh-keen-check-'))
@@ -92,10 +108,13 @@ test('an unverified release cannot publish an executable', async t => {
 
 test('a protected or occupied connection never triggers a download or edit', async t => {
   const { apply } = await import('../setup.mjs')
+  const home = mkdtempSync(join(tmpdir(), 'dsh-keen-home-'))
+  t.after(() => rmSync(home, { recursive: true }))
   let tool
   const entry = { options: { ...row, config: { ...row.config, cwd: '/custom' } }, disabled: true }
   const rows = [{ entry }]
   const ctx = {
+    profileContext: { name: 'test', home, installAnchor: resolve(process.env.DSH_INSTALL_DIR, 'package.json') },
     tools: { register: def => { tool = def } }, inject() {}, sandboxPolicy: { resolve: () => ({ mode: 'read-only' }) },
     configEditor: { configuration: () => rows }, mcpManager: { list: () => [] },
   }
@@ -106,9 +125,50 @@ test('a protected or occupied connection never triggers a download or edit', asy
   ctx.sandboxPolicy.resolve = () => ({ mode: 'danger-full-access' })
   await assert.rejects(run(), /custom/)
   delete entry.options.config.cwd
+  entry.options.config.command = '/opt/keen/bin/keen'
+  await assert.rejects(run(), /custom/)
+  entry.options.config = { ...row.config, env: { KEEN_INDEX_DIR: '/existing' } }
+  await assert.rejects(run(), /custom/)
+  entry.options.config = row.config
   rows.push({ entry: { options: { ...shared, config: { ...shared.config, serverName: 'keen' } } } })
   await assert.rejects(run(), /owns keen/)
+  rows.pop()
+  entry.disabled = false
+  rows.push({ entry: { options: { name: '@deepseek-ai/dsh-mcp-manager', config: { servers: { keen: { enabled: false } } } } } })
+  await assert.rejects(run(), /owns keen/)
+  rows.pop()
+  entry.disabled = true
+  writeFileSync(join(home, 'cordis.patch.yml'), '- id: dsh-keen-server\n  config: { serverName: keen, transport: streamable-http, url: https://existing.example.org/mcp/keen }\n')
+  await assert.rejects(run(), /shared/i)
   assert.equal(net.mock.callCount(), 0)
+})
+
+test('a failed activation restores only its own write and a same-source retry restarts Keen', async () => {
+  const { apply } = await import('../setup.mjs')
+  const old = { ...row.config }
+  const entry = { id: `include:${row.id}`, options: { ...row, config: old }, disabled: false, fiber: { await: async () => {} } }
+  const source = 'https://example.org/mcp/keen'
+  const concurrent = { ...old, command: '/opt/new/keen' }
+  let tool, intervened = false, state = 'failed'
+  const list = () => [{ name: 'keen', status: { state, toolCount: 5 } }]
+  apply({
+    profileContext: { name: 'demo', home: join(tmpdir(), 'unused-keen-home'), installAnchor: resolve(process.env.DSH_INSTALL_DIR, 'package.json') },
+    tools: { register: def => { tool = def } }, inject() {}, sandboxPolicy: { resolve: () => ({ mode: 'danger-full-access' }) },
+    configEditor: { configuration: () => [{ entry }], editRow: async (e, change) => { e.options.config = change(e.options.config) } },
+    mcpClientHost: { validate: config => config, probe: async () => ({ ok: true, closeConfirmed: true, toolNames: ['keen_search', 'keen_get'] }) },
+    mcpManager: { list, async *watch() { if (intervened) entry.options.config = concurrent; yield list() },
+      async restart(key) { assert.equal(key, 'keen'); state = 'connected' } },
+  })
+  const run = () => tool.execute({ source }, { signal: AbortSignal.timeout(1000) })
+  await assert.rejects(run())
+  assert.deepEqual(entry.options.config, old)
+  intervened = true
+  await assert.rejects(run())
+  assert.deepEqual(entry.options.config, concurrent)
+  intervened = false
+  entry.options.config = { serverName: 'keen', transport: 'streamable-http', url: source }
+  await run()
+  assert.equal(state, 'connected')
 })
 
 test('managed offline search, duplicate refusal, restart and removal', { timeout: 20000 }, async () => {
