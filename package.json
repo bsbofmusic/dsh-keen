@@ -1,0 +1,42 @@
+{
+  "name": "dsh-keen",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness (DSH) zero-runtime MCP bridge for keen — read-only Rust search for Markdown vaults.",
+  "license": "MITNC-1.0",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "mcp",
+    "keen",
+    "memory",
+    "search"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bsbofmusic/dsh-keen.git"
+  },
+  "homepage": "https://github.com/bsbofmusic/keen",
+  "bugs": {
+    "url": "https://github.com/bsbofmusic/dsh-keen/issues"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "catalog": {
+      "category": "tool",
+      "summary": {
+        "en": "Zero-runtime stdio MCP bridge for keen — read-only Rust search for Markdown vaults.",
+        "zh": "零运行时 stdio MCP 桥接插件，为 DSH 接入 keen 只读 Markdown 记忆库检索。"
+      }
+    }
+  }
+}
