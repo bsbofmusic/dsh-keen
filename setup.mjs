@@ -56,13 +56,16 @@ async function executable(profile, signal) {
   return cached
 }
 
-function migrationHint(command, env) {
+function migrationHint(command, env, external = false) {
   const windows = process.platform === 'win32'
   const quote = value => `'${value.replaceAll("'", windows ? "''" : "'\\''")}'`
   const exe = command === binary ? binary : (windows ? '& ' : '') + quote(command)
   const config = env.KEEN_CONFIG ? ` --config ${quote(env.KEEN_CONFIG)}` : ''
   const index = env.KEEN_INDEX_DIR ? ` --index-dir ${quote(env.KEEN_INDEX_DIR)}` : ''
-  return `旧索引只读。更新前请备份索引目录，手动迁移后重试 /keen。Legacy indexes are read-only. Back up the index directory, run this manually, then retry /keen (${windows ? 'PowerShell' : 'sh'}):\n${exe} migrate --collection all${config}${index}`
+  const after = external
+    ? '迁移后请在连接器中保留原路径并重连。Reconnect in Connectors with the same paths.'
+    : '迁移后请重试 /keen。After migration, retry /keen.'
+  return `旧索引只读，请先备份索引目录再手动迁移。Legacy indexes are read-only. Back up the index directory before migration. (${windows ? 'PowerShell' : 'sh'})\n${exe} migrate --collection all${config}${index}\n${after}`
 }
 
 export async function prepare({ source, indexDir, collections }, profile, signal, notify) {
@@ -118,7 +121,7 @@ export async function prepare({ source, indexDir, collections }, profile, signal
     throw new Error('No indexed Markdown. Check the folder, or run keen index for your existing configuration.')
   }
   if (status.collections.some(c => c.vector_backend === 'sqlite-vec')) {
-    notify?.(migrationHint(command, { KEEN_CONFIG: process.env.KEEN_CONFIG, KEEN_INDEX_DIR: status.index_dir, ...env }))
+    notify?.(migrationHint(command, { KEEN_CONFIG: process.env.KEEN_CONFIG, KEEN_INDEX_DIR: status.index_dir, ...env }, Boolean(indexDir)))
   }
   return { serverName: 'keen', transport: 'stdio', command, args: ['mcp'], ...(Object.keys(env).length ? { env } : {}) }
 }
