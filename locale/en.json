@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "Search your local Markdown notes and past records by both exact keywords and meaning — read-only, never edits your files. No settings UI yet; configure via your agent, Keen CLI, or config.toml.",
+    "description": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only. No settings UI yet; configure via Keen CLI, config.toml, or your agent.",
     "detail": "README.md"
   }
 }

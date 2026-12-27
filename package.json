@@ -1,7 +1,7 @@
 {
   "name": "dsh-keen",
-  "version": "0.2.4",
-  "description": "Search your local Markdown notes and past records by both exact keywords and meaning — read-only, never edits your files.",
+  "version": "0.2.5",
+  "description": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
   "author": "bsbofmusic",
   "license": "MITNC-1.0",
   "keywords": [
@@ -46,8 +46,8 @@
     "catalog": {
       "category": "tool",
       "summary": {
-        "en": "Search your local Markdown notes and past records by both exact keywords and meaning — read-only, never edits your files.",
-        "zh": "让 DSH 同时按关键词和意思搜索你的本地 Markdown 笔记与历史记录，只读不改原文件。"
+        "en": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
+        "zh": "给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。"
       }
     }
   },

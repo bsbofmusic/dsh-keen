@@ -2,7 +2,7 @@
 
 [English](README.md) · [Keen 本体](https://github.com/bsbofmusic/keen) · [Releases](https://github.com/bsbofmusic/dsh-keen/releases)
 
-让 DSH 同时按关键词和意思搜索你的本地 Markdown 笔记与历史记录，只读不改原文件。
+给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。
 
 ```bash
 dsh plugin --profile web add github:bsbofmusic/dsh-keen
