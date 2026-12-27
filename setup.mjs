@@ -13,6 +13,7 @@ const binary = process.platform === 'win32' ? 'keen.exe' : 'keen'
 const cache = p => join(p.home, 'cache', name, p.name, `${process.platform}-${process.arch}`)
 const data = p => join(p.home, 'data', name, p.name)
 const rowId = 'dsh-keen-server'
+const ACTIVE = 2 // Cordis FiberState is a TypeScript const enum, not a runtime export.
 
 // The DSH config editor writes overrides back to their owning layer. Setup is profile-only.
 function checkOwner(profile) {
@@ -131,8 +132,11 @@ async function connect(ctx, args, signal) {
     throw new Error('已保留自定义设置，请在连接器中管理。Manage this custom connection in Plugins → Connectors.')
   }
   const active = async expected => {
-    if (!entry.fiber || entry.disabled || !isDeepStrictEqual(entry.options.config, expected)) throw new Error('Keen connection changed. Retry.')
-    await entry.fiber.await()
+    const fiber = entry.fiber
+    await fiber?.await()
+    if (fiber?.state !== ACTIVE || entry.fiber !== fiber || entry.disabled || !isDeepStrictEqual(entry.options.config, expected)) {
+      throw new Error('当前 Keen 插件行未激活或已变更。Keen row inactive or changed. Check Connectors before retrying.')
+    }
   }
   if (!wasOff) await active(before)
   const config = await prepare(args, ctx.profileContext, signal)

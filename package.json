@@ -1,6 +1,6 @@
 {
   "name": "dsh-keen",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Search Markdown notes in DeepSeek Harness. Connect a notes folder, a Keen configuration or a dedicated MCP endpoint.",
   "author": "bsbofmusic",
   "license": "MITNC-1.0",

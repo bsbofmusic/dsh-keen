@@ -137,6 +137,9 @@ test('a protected or occupied connection never triggers a download or edit', asy
   rows.push({ entry: { options: { name: '@deepseek-ai/dsh-mcp-manager', config: { servers: { keen: { enabled: false } } } } } })
   await assert.rejects(run(), /owns keen/)
   rows.pop()
+  entry.fiber = { state: 0, await: async () => {} }
+  ctx.mcpManager.list = () => [{ name: 'keen', status: { state: 'connected', toolCount: 1 } }]
+  await assert.rejects(run(), /inactive/)
   entry.disabled = true
   writeFileSync(join(home, 'cordis.patch.yml'), '- id: dsh-keen-server\n  config: { serverName: keen, transport: streamable-http, url: https://existing.example.org/mcp/keen }\n')
   await assert.rejects(run(), /shared/i)
@@ -146,7 +149,7 @@ test('a protected or occupied connection never triggers a download or edit', asy
 test('a failed activation restores only its own write and a same-source retry restarts Keen', async () => {
   const { apply } = await import('../setup.mjs')
   const old = { ...row.config }
-  const entry = { id: `include:${row.id}`, options: { ...row, config: old }, disabled: false, fiber: { await: async () => {} } }
+  const entry = { id: `include:${row.id}`, options: { ...row, config: old }, disabled: false, fiber: { state: 2, await: async () => {} } }
   const source = 'https://example.org/mcp/keen'
   const concurrent = { ...old, command: '/opt/new/keen' }
   let tool, intervened = false, state = 'failed'
