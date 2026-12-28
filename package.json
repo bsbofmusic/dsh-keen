@@ -1,7 +1,7 @@
 {
   "name": "dsh-keen",
   "version": "0.3.0",
-  "description": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
+  "description": "Mount keen, the ultra-lightweight Markdown search blade, into DSH. One /keen command attaches your notes. Offline keyword search by default; search by meaning once embeddings and a reranker are configured. Results come with file paths and line numbers. Read-only.",
   "author": "bsbofmusic",
   "license": "MITNC-1.0",
   "keywords": [
@@ -46,8 +46,8 @@
     "catalog": {
       "category": "tool",
       "summary": {
-        "en": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
-        "zh": "给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。"
+        "en": "Mount keen, the ultra-lightweight Markdown search blade, into DSH. One /keen command attaches your notes. Offline keyword search by default; search by meaning once embeddings and a reranker are configured. Results come with file paths and line numbers. Read-only.",
+        "zh": "给 DSH 装上 keen 这把超轻量级 Markdown 搜索刀。一条 /keen 命令接上笔记库。默认离线关键词检索，配置嵌入和重排后可按意思搜。结果精确到文件和行号，只读不改原文。"
       }
     }
   },

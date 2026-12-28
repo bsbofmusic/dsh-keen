@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "检索 Markdown 笔记并按行回读原文。Linux x86_64 或 aarch64 主机可用 Keen 0.8+ 本地接入，用 /keen 加目录建离线关键词索引，或用 /keen local 复用已有索引。任何 DSH 主机都可连接专用 MCP 地址。在「插件 → 连接器」管理连接。",
+    "description": "给 DSH 装上 keen 这把超轻量级 Markdown 搜索刀。一条 /keen 命令接上笔记库。默认离线关键词检索，配置嵌入和重排后可按意思搜。结果精确到文件和行号，只读不改原文。",
     "detail": "README.zh.md"
   }
 }
