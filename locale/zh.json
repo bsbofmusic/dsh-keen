@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "给 DSH 配一把最强 Markdown 混合搜索刀。同时按关键词和意思翻你的本地笔记与历史记录，只读不改原文件。 目前不提供设置面板，配置交给 Agent 或改 Keen 配置。",
+    "description": "检索 Markdown 笔记并按行回读原文。本地使用 Keen 0.8+，用 /keen 加目录建离线关键词索引，或用 /keen local 复用已有索引。也可接入专用 MCP 地址。在「插件 → 连接器」管理连接。",
     "detail": "README.zh.md"
   }
 }

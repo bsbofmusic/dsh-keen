@@ -10,7 +10,7 @@ export const inject = ['profileContext', 'configEditor', 'pluginManager', 'mcpMa
 const usage = 'Keen · /keen local | /keen <绝对目录、配置路径或 MCP 地址 / absolute folder, TOML path or MCP URL>'
 const run = promisify(execFile)
 const binary = process.platform === 'win32' ? 'keen.exe' : 'keen'
-const cache = p => join(p.home, 'cache', name, p.name, `${process.platform}-${process.arch}`)
+const cache = p => join(p.home, 'cache', name, p.name, 'turso', `${process.platform}-${process.arch}`)
 const data = p => join(p.home, 'data', name, p.name)
 const rowId = 'dsh-keen-server'
 const ACTIVE = 2 // Cordis FiberState is a TypeScript const enum, not a runtime export.
@@ -38,16 +38,19 @@ async function executable(profile, signal) {
   const cached = join(dir, binary)
   const env = environment()
   const usable = async command => {
+    let release
     try {
       const opts = { env, signal, timeout: 5000, windowsHide: true }
-      const version = JSON.parse((await run(command, ['--version'], opts)).stdout)
-      if (version.name !== 'keen' || !version.version) return false
-      const help = await run(command, ['mcp', '--help'], opts)
-      return help.stdout.includes('--index-dir')
+      release = JSON.parse((await run(command, ['--version'], opts)).stdout)
     } catch {
       signal.throwIfAborted()
       return false
     }
+    if (release?.name !== 'keen' || typeof release.version !== 'string') return false
+    const [major, minor] = release.version.split('.').map(Number)
+    if (major > 0 || (major === 0 && minor >= 8)) return true
+    if (command === binary) throw new Error('请升级到 Keen 0.8+。Upgrade keen on PATH with your package manager.')
+    return false
   }
   if (await usable(binary)) return binary
   if (await usable(cached)) return cached
@@ -56,19 +59,13 @@ async function executable(profile, signal) {
   return cached
 }
 
-function migrationHint(command, env, external = false) {
-  const windows = process.platform === 'win32'
-  const quote = value => `'${value.replaceAll("'", windows ? "''" : "'\\''")}'`
-  const exe = command === binary ? binary : (windows ? '& ' : '') + quote(command)
-  const config = env.KEEN_CONFIG ? ` --config ${quote(env.KEEN_CONFIG)}` : ''
-  const index = env.KEEN_INDEX_DIR ? ` --index-dir ${quote(env.KEEN_INDEX_DIR)}` : ''
-  const after = external
-    ? '迁移后请在连接器中保留原路径并重连。Reconnect in Connectors with the same paths.'
-    : '迁移后请重试 /keen。After migration, retry /keen.'
-  return `旧索引只读，请先备份索引目录再手动迁移。Legacy indexes are read-only. Back up the index directory before migration. (${windows ? 'PowerShell' : 'sh'})\n${exe} migrate --collection all${config}${index}\n${after}`
+function checkIndexError(message) {
+  if (message?.includes('fresh index directory')) {
+    throw new Error('索引不兼容，请在新目录重建。Rebuild in a fresh index directory.')
+  }
 }
 
-export async function prepare({ source, indexDir, collections }, profile, signal, notify) {
+export async function prepare({ source, indexDir, collections }, profile, signal, warn) {
   if (!source || /[\0\r\n]|\$\{/.test(source + (indexDir ?? ''))) throw new Error(usage)
   if (/^https?:\/\//i.test(source)) {
     const url = new URL(source)
@@ -79,8 +76,9 @@ export async function prepare({ source, indexDir, collections }, profile, signal
     return { serverName: 'keen', transport: 'streamable-http', url: url.href }
   }
   if (source !== 'local' && !isAbsolute(source)) throw new Error(usage)
-  const path = source === 'local' ? null : await realpath(source)
-  const info = path && await stat(path)
+  const pathError = () => { throw new Error('路径不可用。Check the host path and permissions.') }
+  const path = source === 'local' ? null : await realpath(source).catch(pathError)
+  const info = path && await stat(path).catch(pathError)
   if (info && !info.isDirectory() && !(info.isFile() && /\.toml$/i.test(path))) throw new Error(usage)
   if (indexDir && (!isAbsolute(indexDir) || info?.isDirectory())) throw new Error('Use an absolute indexDir with local or config.toml.')
   if (collections && (indexDir || !info?.isFile() || !collections.length || collections.some(c => !c.trim() || /[,\0\r\n]/.test(c)))) {
@@ -94,19 +92,17 @@ export async function prepare({ source, indexDir, collections }, profile, signal
       return JSON.parse(result.stdout)
     } catch (error) {
       signal.throwIfAborted()
-      if (['init', 'index'].includes(args[0]) && [error.stderr, error.stdout].some(s => s?.includes('uses legacy vectors. Run `keen migrate'))) {
-        throw new Error(migrationHint(command, env))
-      }
-      if (error.stderr?.includes('no collections to index') || error.stdout?.includes('no collections to index')) {
+      checkIndexError(error.stderr)
+      if (error.stderr?.includes('no collections to index')) {
         throw new Error('没有默认集合。Tell DSH which collections to index with this TOML file.')
       }
-      throw new Error(`${command} ${args[0]} 执行失败。Check the host path, config and permissions, then retry /keen.`)
+      throw new Error(`keen ${args[0]} 执行失败。Check the host path, config and permissions.`)
     }
   }
   if (path && !indexDir) {
     const id = createHash('sha256').update(path).digest('hex').slice(0, 20)
     const dir = join(data(profile), id)
-    await mkdir(dir, { recursive: true, mode: 0o700 })
+    await mkdir(dir, { recursive: true, mode: 0o700 }).catch(pathError)
     env.KEEN_CONFIG = info.isDirectory() ? join(dir, 'config.toml') : path
     env.KEEN_INDEX_DIR = join(dir, 'index')
     if (info.isDirectory()) await cli(['init', '--path', path, '--name', 'notes'], 300000)
@@ -116,13 +112,14 @@ export async function prepare({ source, indexDir, collections }, profile, signal
     if (indexDir) env.KEEN_INDEX_DIR = indexDir
   }
   const status = await cli(['status'])
-  if (!status.collections.some(c => c.built && !c.error && c.chunks > 0 &&
-      (!collections || collections.includes('all') || collections.includes(c.name)))) {
-    throw new Error('No indexed Markdown. Check the folder, or run keen index for your existing configuration.')
+  const selected = status.collections.filter(c => !collections || collections.includes('all') || collections.includes(c.name))
+  const failed = selected.filter(c => c.error)
+  if (!selected.some(c => c.built && !c.error && c.chunks > 0)) {
+    for (const c of failed) checkIndexError(c.error)
+    if (failed.length) throw new Error('索引无法读取。Check the configuration and index permissions.')
+    throw new Error('未找到已索引的笔记。Check the Markdown folder and index directory.')
   }
-  if (status.collections.some(c => c.vector_backend === 'sqlite-vec')) {
-    notify?.(migrationHint(command, { KEEN_CONFIG: process.env.KEEN_CONFIG, KEEN_INDEX_DIR: status.index_dir, ...env }, Boolean(indexDir)))
-  }
+  if (failed.length) warn?.('部分集合不可用 / Some collections are unavailable.')
   return { serverName: 'keen', transport: 'stdio', command, args: ['mcp'], ...(Object.keys(env).length ? { env } : {}) }
 }
 
@@ -157,13 +154,17 @@ async function connect(ctx, args, signal) {
     }
   }
   if (!wasOff) await active(before)
-  let hint = ''
-  const config = await prepare(args, ctx.profileContext, signal, text => { hint = `\n${text}` })
+  let warning = ''
+  const config = await prepare(args, ctx.profileContext, signal, message => { warning = ` · ${message}` })
   const client = ctx.mcpClientHost
-  const probe = await client.probe(client.validate(config, ['keen']), { signal })
-  if (!probe.ok || !probe.closeConfirmed || probe.cleanupError || !['keen_search', 'keen_get'].every(k => probe.toolNames.includes(k))) {
-    const stage = probe.ok ? 'expected keen_search and keen_get' : probe.stage
-    throw new Error(`Keen 探测失败，未保存。Probe failed (${stage}). Check the source and retry /keen. Set credentials in Connectors.`)
+  let probe
+  try {
+    probe = await client.probe(client.validate(config, ['keen']), { signal })
+  } catch {
+    signal.throwIfAborted()
+  }
+  if (!probe?.ok || !probe.closeConfirmed || probe.cleanupError || !['keen_search', 'keen_get'].every(k => probe.toolNames.includes(k))) {
+    throw new Error('Keen 探测失败，未保存。Probe failed. Check the source and credentials in Connectors.')
   }
   signal.throwIfAborted()
   const replace = (expected, next) => ctx.configEditor.editRow(entry, current => {
@@ -191,7 +192,7 @@ async function connect(ctx, args, signal) {
       const status = servers.find(s => s.name === 'keen')?.status
       if (status?.state === 'connected') {
         await active(config)
-        return `Keen 已连接 / connected · ${status.toolCount} tools · ${config.transport}${hint}`
+        return `Keen 已连接 / connected · ${status.toolCount} tools · ${config.transport}${warning}`
       }
       if (status?.state === 'failed') break
     }
