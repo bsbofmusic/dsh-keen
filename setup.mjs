@@ -4,13 +4,13 @@ import { mkdir, realpath, stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { isAbsolute, join, sep } from 'node:path'
 import { isDeepStrictEqual, promisify } from 'node:util'
+import { download, linuxTarget } from './download.mjs'
 
 export const name = 'dsh-keen'
 export const inject = ['profileContext', 'configEditor', 'pluginManager', 'mcpManager', 'mcpClientHost', 'tools', 'sandboxPolicy']
 const usage = 'Keen · /keen local | /keen <绝对目录、配置路径或 MCP 地址 / absolute folder, TOML path or MCP URL>'
 const run = promisify(execFile)
-const binary = process.platform === 'win32' ? 'keen.exe' : 'keen'
-const cache = p => join(p.home, 'cache', name, p.name, 'turso', `${process.platform}-${process.arch}`)
+const cachedKeen = p => join(p.home, 'cache', name, p.name, 'turso', `linux-${process.arch}`, 'keen')
 const data = p => join(p.home, 'data', name, p.name)
 const rowId = 'dsh-keen-server'
 const ACTIVE = 2 // Cordis FiberState is a TypeScript const enum, not a runtime export.
@@ -34,13 +34,12 @@ function environment(overrides) {
 
 // Keep PATH installations under their original package manager. Never change PATH.
 async function executable(profile, signal) {
-  const dir = cache(profile)
-  const cached = join(dir, binary)
+  const cached = cachedKeen(profile)
   const env = environment()
   const usable = async command => {
     let release
     try {
-      const opts = { env, signal, timeout: 5000, windowsHide: true }
+      const opts = { env, signal, timeout: 5000 }
       release = JSON.parse((await run(command, ['--version'], opts)).stdout)
     } catch {
       signal.throwIfAborted()
@@ -49,13 +48,12 @@ async function executable(profile, signal) {
     if (release?.name !== 'keen' || typeof release.version !== 'string') return false
     const [major, minor] = release.version.split('.').map(Number)
     if (major > 0 || (major === 0 && minor >= 8)) return true
-    if (command === binary) throw new Error('请升级到 Keen 0.8+。Upgrade keen on PATH with your package manager.')
+    if (command === 'keen') throw new Error('请升级到 Keen 0.8+。Upgrade keen on PATH with your package manager.')
     return false
   }
-  if (await usable(binary)) return binary
+  if (await usable('keen')) return 'keen'
   if (await usable(cached)) return cached
-  const { download } = await import('./download.mjs')
-  await download(dir, binary, signal, env, usable)
+  await download(cached, signal, env, usable)
   return cached
 }
 
@@ -75,6 +73,7 @@ export async function prepare({ source, indexDir, collections }, profile, signal
     }
     return { serverName: 'keen', transport: 'streamable-http', url: url.href }
   }
+  linuxTarget()
   if (source !== 'local' && !isAbsolute(source)) throw new Error(usage)
   const pathError = () => { throw new Error('路径不可用。Check the host path and permissions.') }
   const path = source === 'local' ? null : await realpath(source).catch(pathError)
@@ -88,7 +87,7 @@ export async function prepare({ source, indexDir, collections }, profile, signal
   const env = {}
   const cli = async (args, timeout = 15000) => {
     try {
-      const result = await run(command, args, { env: environment(env), signal, timeout, windowsHide: true })
+      const result = await run(command, args, { env: environment(env), signal, timeout })
       return JSON.parse(result.stdout)
     } catch (error) {
       signal.throwIfAborted()
@@ -139,7 +138,7 @@ async function connect(ctx, args, signal) {
   }
   const allowed = ['serverName', 'transport', 'url', 'command', 'args', 'env']
   if (Object.keys(before).some(key => !allowed.includes(key)) ||
-      (before.command && !['keen', binary, join(cache(ctx.profileContext), binary)].includes(before.command)) ||
+      (before.command && !['keen', cachedKeen(ctx.profileContext)].includes(before.command)) ||
       (before.env?.KEEN_INDEX_DIR && !before.env.KEEN_INDEX_DIR.startsWith(data(ctx.profileContext) + sep)) ||
       (before.env?.KEEN_CONFIG && !before.env.KEEN_INDEX_DIR) ||
       Object.keys(before.env ?? {}).some(k => !['KEEN_CONFIG', 'KEEN_INDEX_DIR'].includes(k)) ||
@@ -224,7 +223,7 @@ export function apply(ctx) {
   }))
   ctx.tools.register({
     name: 'dsh_keen_setup',
-    description: 'Only on user request, connect Keen for this DSH profile. Local setup downloads missing Keen and indexes a supplied folder offline. Never pass secrets.',
+    description: 'Only on user request, connect Keen for this DSH profile. Local setup requires Linux x86_64 or aarch64, downloads missing Keen and indexes a supplied folder offline. Never pass secrets.',
     parameters: { type: 'object', additionalProperties: false, required: ['source'], properties: {
       source: { type: 'string', description: 'Absolute Markdown folder or Keen TOML path on the DSH host, local for existing defaults, or dedicated MCP URL.' },
       indexDir: { type: 'string', description: 'Existing index directory for local or TOML.' },

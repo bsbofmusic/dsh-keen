@@ -16,7 +16,7 @@ You can also enable **Custom plugin indexes** in **Plugins → Experimental plug
 
 ## Connect
 
-Run one command in chat. Use absolute paths on the DSH host.
+Run one command in chat. Local setup requires a **Linux x86_64 or aarch64** DSH host. Use absolute paths on that host. You can connect to a dedicated MCP endpoint from any DSH host.
 
 | Command | What happens |
 | --- | --- |
@@ -46,8 +46,8 @@ The command builds a keyword index. Creating vectors later can incur provider ch
 
 ## Storage and privacy
 
-- Private data lives under `data/dsh-keen/<profile>` in the DSH home. Setup caches binaries in `cache/dsh-keen/<profile>/turso/<platform>-<arch>`. Disabling or removing the plugin leaves both in place. The plugin never changes `PATH` or installs a daemon.
-- Downloads use GitHub’s SHA-256 digest. Linux and macOS on x64 or arm64 need `tar` with xz support. Windows x64 uses `tar.exe`.
+- Private data lives under `data/dsh-keen/<profile>` in the DSH home. Setup caches binaries in `cache/dsh-keen/<profile>/turso/linux-<arch>` (`x64` or `arm64`). Disabling or removing the plugin leaves both in place. The plugin never changes `PATH` or installs a daemon.
+- Setup verifies downloads against GitHub’s SHA-256 digest and uses `tar` with xz support to extract Keen.
 - Searches can refresh the index in the background. Configured providers may receive queries and passages. Use `mode="lexical"` for local keyword search. A remote MCP endpoint receives requests sent to it.
 
 ## License

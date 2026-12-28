@@ -26,7 +26,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/host" --ignore-scripts --no-save --no-audit --no-fund \
             "@deepseek-ai/dsh-app-boot@$DSH_VERSION" "@deepseek-ai/dsh-mcp-manager@$DSH_VERSION"
           cd "$RUNNER_TEMP"
-          tag=v0.8.0
+          tag=v0.8.1
           archive=keen-cli-x86_64-unknown-linux-musl.tar.xz
           digest=$(curl -fsSL --retry 3 "https://api.github.com/repos/bsbofmusic/keen/releases/tags/$tag" |
             jq -er --arg name "$archive" '.assets[] | select(.name == $name) | .digest')

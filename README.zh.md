@@ -16,7 +16,7 @@ dsh plugin --profile web add github:bsbofmusic/dsh-keen
 
 ## 连接笔记库
 
-在对话框里任选一条命令。路径请填写 DSH 所在主机上的绝对路径。
+在对话框里任选一条命令。本地接入要求 DSH 主机运行 **Linux x86_64 或 aarch64**，路径请填写该主机上的绝对路径。连接专用 MCP 端点时，DSH 主机的系统和架构不限。
 
 | 命令 | 会做什么 |
 | --- | --- |
@@ -46,8 +46,8 @@ keen index --config /path/to/keen.toml --index-dir /path/to/new-index --no-embed
 
 ## 存储与隐私
 
-- 插件单独创建的数据放在 DSH 主目录下的 `data/dsh-keen/<profile>`，程序缓存在 `cache/dsh-keen/<profile>/turso/<platform>-<arch>`。停用或卸载插件后仍会保留。插件不改 `PATH`，也不安装守护进程。
-- 下载时校验 GitHub 提供的 SHA-256 摘要。Linux 和 macOS 支持 x64、arm64，需要能解压 xz 的 `tar`。Windows x64 使用系统的 `tar.exe`。
+- 插件单独创建的数据放在 DSH 主目录下的 `data/dsh-keen/<profile>`，程序缓存在 `cache/dsh-keen/<profile>/turso/linux-<arch>`（`x64` 或 `arm64`）。停用或卸载插件后仍会保留。插件不改 `PATH`，也不安装守护进程。
+- 插件用 GitHub 提供的 SHA-256 摘要校验下载包，再用支持 xz 的 `tar` 解压 Keen。
 - 检索后可能在后台刷新索引。已配置的模型服务可能收到查询和候选片段。只用本地关键词检索时可传 `mode="lexical"`。使用远程 MCP 时，请求会发给对应端点。
 
 ## 许可证

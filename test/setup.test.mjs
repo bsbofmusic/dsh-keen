@@ -16,7 +16,23 @@ function isolate(t, fetch = () => assert.fail('unexpected download')) {
   return { home, name: 'demo' }
 }
 
-test('an outdated PATH installation gets an upgrade prompt before indexing or downloading', { skip: process.platform === 'win32' }, async t => {
+for (const [platform, arch] of [['darwin', 'arm64'], ['win32', 'x64'], ['linux', 'arm']]) {
+  test(`${platform}/${arch} allows HTTP but rejects local setup before probing or downloading`, async t => {
+    const profile = isolate(t)
+    t.mock.property(process, 'platform', platform)
+    t.mock.property(process, 'arch', arch)
+    writeFileSync(join(profile.home, 'keen'), '#!/bin/sh\necho "$1" > "$PATH/probed"\n', { mode: 0o700 })
+    for (const source of ['local', join(profile.home, 'missing')]) {
+      await assert.rejects(prepare({ source }, profile, AbortSignal.timeout(5000)), /Linux/)
+    }
+    const source = 'https://example.org/mcp/keen'
+    assert.deepEqual(await prepare({ source }), { serverName: 'keen', transport: 'streamable-http', url: source })
+    assert(!existsSync(join(profile.home, 'probed')))
+    assert.equal(fetch.mock.callCount(), 0)
+  })
+}
+
+test('an outdated PATH installation gets an upgrade prompt before indexing or downloading', async t => {
   const profile = isolate(t)
   writeFileSync(join(profile.home, 'keen'), `#!/bin/sh
 case "$1" in
@@ -28,13 +44,19 @@ esac\n`, { mode: 0o700 })
   assert(!existsSync(join(profile.home, 'data')))
 })
 
-test('a failed setup after download leaves the previous cached command runnable and untouched', { skip: process.platform === 'win32' }, async t => {
-  const tar = execFileSync('/bin/sh', ['-c', 'command -v tar'], { encoding: 'utf8' }).trim()
-  const profile = isolate(t, async url => url.endsWith('/latest')
-    ? Response.json({ tag_name: 'v0.8.0', assets: [asset] }) : new Response(archive))
+test('Linux arm64 installs the aarch64 archive and preserves the old cache if setup fails', async t => {
+  t.mock.property(process, 'arch', 'arm64')
+  const [tar, xz] = execFileSync('/bin/sh', ['-c', 'command -v tar; command -v xz'], { encoding: 'utf8' }).trim().split('\n')
+  const stem = 'keen-cli-aarch64-unknown-linux-musl'
+  const profile = isolate(t, async url => {
+    if (url.endsWith('/latest')) return Response.json({ tag_name: 'v0.8.1', assets: [asset] })
+    assert.equal(url, `https://github.com/bsbofmusic/keen/releases/download/v0.8.1/${stem}.tar.xz`)
+    return new Response(archive)
+  })
   const { home } = profile
   symlinkSync(tar, join(home, 'tar'))
-  const previous = join(home, 'cache', 'dsh-keen', profile.name, `${process.platform}-${process.arch}`)
+  symlinkSync(xz, join(home, 'xz'))
+  const previous = join(home, 'cache', 'dsh-keen', profile.name, 'linux-arm64')
   mkdirSync(previous, { recursive: true })
   const command = join(previous, 'keen')
   const launcher = `#!/bin/sh
@@ -44,23 +66,23 @@ echo '{"name":"keen","version":"0.7.1"}'\n`
   writeFileSync(command, launcher, { mode: 0o750 })
   const mode = statSync(command).mode
 
-  const stem = `keen-cli-${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-${process.platform === 'linux' ? 'unknown-linux-musl' : 'apple-darwin'}`
   mkdirSync(join(home, stem))
   writeFileSync(join(home, stem, 'keen'), `#!/bin/sh
 [ "$1" = --version ] || exit 1
-echo '{"name":"keen","version":"0.8.0"}'\n`)
-  const archive = execFileSync(tar, ['-cf', '-', `${stem}/keen`], { cwd: home })
+echo '{"name":"keen","version":"0.8.1"}'\n`)
+  const archive = execFileSync(tar, ['-cJf', '-', `${stem}/keen`], { cwd: home })
   const asset = { name: `${stem}.tar.xz`, size: archive.length, digest: 'sha256:' + createHash('sha256').update(archive).digest('hex') }
   await assert.rejects(prepare({ source: 'local' }, profile, AbortSignal.timeout(5000)), /status/)
+  assert(existsSync(join(home, 'cache', 'dsh-keen', profile.name, 'turso', 'linux-arm64', 'keen')))
   assert.equal(readFileSync(command, 'utf8'), launcher)
   assert.equal(statSync(command).mode, mode)
   assert(!existsSync(join(home, 'probed')))
   assert.equal(execFileSync(command, ['mcp'], { encoding: 'utf8' }).trim(), 'original')
 })
 
-test('a cached engine stays offline and reports partial availability without private diagnostics', { skip: process.platform === 'win32' }, async t => {
+test('a cached engine stays offline and reports partial availability without private diagnostics', async t => {
   const profile = isolate(t)
-  const cache = join(profile.home, 'cache', 'dsh-keen', profile.name, 'turso', `${process.platform}-${process.arch}`)
+  const cache = join(profile.home, 'cache', 'dsh-keen', profile.name, 'turso', `linux-${process.arch}`)
   mkdirSync(cache, { recursive: true })
   const command = join(cache, 'keen')
   writeFileSync(command, `#!/bin/sh

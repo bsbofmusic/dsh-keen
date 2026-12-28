@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "Search Markdown and read the original lines. With Keen 0.8+, use /keen with a folder for offline keyword search or /keen local to reuse your index. You can also connect a dedicated MCP URL. Manage the connection in Plugins → Connectors.",
+    "description": "Search Markdown and read the original lines. On Linux x86_64 or aarch64 with Keen 0.8+, use /keen with a folder for offline keyword search or /keen local to reuse your index. Any DSH host can connect to a dedicated MCP URL. Manage the connection in Plugins → Connectors.",
     "detail": "README.md"
   }
 }

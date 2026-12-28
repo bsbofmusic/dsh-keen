@@ -123,16 +123,15 @@ test('only explicitly selected non-default collections get indexed', async t => 
   assert(!existsSync(join(env.KEEN_INDEX_DIR, 'collections', 'other.sqlite')))
 })
 
-test('an unverified release cannot publish an executable', async t => {
+test('Linux x64 rejects an unverified x86_64 executable', async t => {
+  t.mock.property(process, 'arch', 'x64')
   const { download } = await import('../download.mjs')
   const root = mkdtempSync(join(tmpdir(), 'dsh-keen-check-'))
   t.after(() => rmSync(root, { recursive: true }))
-  const files = ['x86_64-unknown-linux-musl.tar.xz', 'aarch64-unknown-linux-musl.tar.xz', 'x86_64-pc-windows-msvc.zip',
-    'x86_64-apple-darwin.tar.xz', 'aarch64-apple-darwin.tar.xz']
-  const assets = files.map(file => ({ name: 'keen-cli-' + file, digest: 'sha256:' + '0'.repeat(64), size: 3 }))
+  const assets = [{ name: 'keen-cli-x86_64-unknown-linux-musl.tar.xz', digest: 'sha256:' + '0'.repeat(64), size: 3 }]
   t.mock.method(globalThis, 'fetch', async url => url.includes('/latest')
-    ? Response.json({ tag_name: 'v0.8.0', assets }) : new Response('bad'))
-  await assert.rejects(download(root, 'keen', AbortSignal.timeout(3000)), /checksum/)
+    ? Response.json({ tag_name: 'v0.8.1', assets }) : new Response('bad'))
+  await assert.rejects(download(join(root, 'keen'), AbortSignal.timeout(3000)), /checksum/)
   assert(!existsSync(join(root, 'keen')))
 })
 
@@ -157,7 +156,7 @@ test('a protected or occupied connection never triggers a download or edit', asy
   delete entry.options.config.cwd
   entry.options.config.command = '/opt/keen/bin/keen'
   await assert.rejects(run(), /custom/)
-  const oldCommand = join(home, 'cache', 'dsh-keen', 'test', `${process.platform}-${process.arch}`, process.platform === 'win32' ? 'keen.exe' : 'keen')
+  const oldCommand = join(home, 'cache', 'dsh-keen', 'test', `linux-${process.arch}`, 'keen')
   entry.options.config.command = oldCommand
   await assert.rejects(run(), /custom/)
   assert.equal(entry.options.config.command, oldCommand)
