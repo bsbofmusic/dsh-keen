@@ -28,10 +28,9 @@ jobs:
           cd "$RUNNER_TEMP"
           tag=v0.8.1
           archive=keen-cli-x86_64-unknown-linux-musl.tar.xz
-          digest=$(curl -fsSL --retry 3 "https://api.github.com/repos/bsbofmusic/keen/releases/tags/$tag" |
-            jq -er --arg name "$archive" '.assets[] | select(.name == $name) | .digest')
+          digest=4b3f05f70140131d7e0282241022a99e671fe515116653b966c32c51e640b500
           curl -fsSL --retry 3 -o "$archive" "https://github.com/bsbofmusic/keen/releases/download/$tag/$archive"
-          echo "${digest#sha256:}  $archive" | sha256sum -c --strict -
+          echo "$digest  $archive" | sha256sum -c --strict -
           tar -xf "$archive" --strip-components=1 keen-cli-x86_64-unknown-linux-musl/keen
           ./keen --version | jq -e --arg version "${tag#v}" '.name == "keen" and .version == $version'
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
