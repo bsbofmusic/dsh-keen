@@ -3,15 +3,18 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 6
     strategy:
+      fail-fast: false
       matrix:
-        dsh: [0.3.0-rc.5, 0.4.0-rc.1]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        dsh: [0.3.0-rc.5, latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -19,20 +22,35 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Install isolated DSH components and the reference Keen binary
+      - name: Install isolated DSH components
         env:
           DSH_VERSION: ${{ matrix.dsh }}
         run: |
+          if [[ $DSH_VERSION == latest ]]; then DSH_VERSION=$(npm view @deepseek-ai/dsh@latest version); fi
+          echo "Testing DSH $DSH_VERSION"
           npm install --prefix "$RUNNER_TEMP/host" --ignore-scripts --no-save --no-audit --no-fund \
             "@deepseek-ai/dsh-app-boot@$DSH_VERSION" "@deepseek-ai/dsh-mcp-manager@$DSH_VERSION"
+      - name: Verify the latest stable Keen release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
           cd "$RUNNER_TEMP"
-          tag=v0.8.1
-          archive=keen-cli-x86_64-unknown-linux-musl.tar.xz
-          digest=4b3f05f70140131d7e0282241022a99e671fe515116653b966c32c51e640b500
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/bsbofmusic/keen/releases/download/$tag/$archive"
-          echo "$digest  $archive" | sha256sum -c --strict -
-          tar -xf "$archive" --strip-components=1 keen-cli-x86_64-unknown-linux-musl/keen
+          api=repos/bsbofmusic/keen/releases
+          release=$(gh api "$api/latest")
+          tag=$(jq -er .tag_name <<< "$release")
+          stem="keen-cli-$(uname -m)-unknown-linux-musl"
+          archive="$stem.tar.xz"
+          asset=$(jq -ce --arg name "$archive" '.assets[] | select(.name == $name)' <<< "$release")
+          digest=$(jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$asset")
+          gh api -H 'Accept: application/octet-stream' "$api/assets/$(jq -er .id <<< "$asset")" > "$archive"
+          unset GH_TOKEN
+          echo "${digest#sha256:}  $archive" | sha256sum -c --strict -
+          tar -xf "$archive" --strip-components=1 "$stem/keen"
           ./keen --version | jq -e --arg version "${tag#v}" '.name == "keen" and .version == $version'
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Test the bridge without model credentials
         run: DSH_INSTALL_DIR="$RUNNER_TEMP/host" node --test
+      - name: Exercise releases against a local Git remote
+        if: matrix.dsh == 'latest' && runner.arch == 'X64'
+        run: bash test/release.sh

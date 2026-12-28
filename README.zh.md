@@ -14,6 +14,8 @@ dsh plugin --profile web add github:bsbofmusic/dsh-keen
 
 也可以在「插件 → 实验性插件」开启「自定义插件索引」，再到「插件 → 发现」添加 [Keen 索引源](https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json)。只安装插件不会下载引擎，也不会扫描笔记。
 
+[每周检查](https://github.com/bsbofmusic/dsh-keen/actions/workflows/weekly.yml)会在 Linux x86_64 和 ARM64 上，分别用最低支持版和最新版 DSH 测试 Keen 最新正式版。插件有改动才发版，发布包回下载校验通过后，「发现」页才会指向该版本的确切提交。已固定版本的插件可从「发现」页更新。
+
 ## 连接笔记库
 
 在对话框里任选一条命令。本地接入要求 DSH 主机运行 **Linux x86_64 或 aarch64**，路径请填写该主机上的绝对路径。连接专用 MCP 端点时，DSH 主机的系统和架构不限。

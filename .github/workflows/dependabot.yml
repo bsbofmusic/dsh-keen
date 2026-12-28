@@ -1,0 +1,38 @@
+name: Merge Dependabot updates
+on:
+  workflow_run:
+    workflows: [Bridge]
+    branches: ['dependabot/github_actions/**']
+    types: [completed]
+
+# Dependabot's PR runs read-only. Never check out PR code in this workflow.
+permissions:
+  contents: write
+  pull-requests: read
+jobs:
+  merge:
+    if: >-
+      github.repository == 'bsbofmusic/dsh-keen' &&
+      github.event.workflow_run.path == '.github/workflows/test.yml' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Merge the tested head only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        shell: bash
+        run: |
+          api="repos/$GITHUB_REPOSITORY/pulls"
+          pr=$(gh api -X GET "$api" -f state=open -f base=main -f "head=$GITHUB_REPOSITORY_OWNER:$BRANCH" |
+            jq -r '.[] | select(.state == "open" and .draft == false and .user.login == "dependabot[bot]" and
+              .base.ref == "main" and .head.repo.full_name == env.GITHUB_REPOSITORY and
+              .head.ref == env.BRANCH and .head.sha == env.SHA) | .number')
+          if [[ -n $pr ]]; then
+            gh api "$api/$pr/merge" -X PUT -f sha="$SHA" -f merge_method=squash | jq -e .merged
+          fi

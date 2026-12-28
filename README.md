@@ -14,6 +14,8 @@ dsh plugin --profile web add github:bsbofmusic/dsh-keen
 
 You can also enable **Custom plugin indexes** in **Plugins → Experimental plugins** and add the [Keen index](https://raw.githubusercontent.com/bsbofmusic/dsh-keen/main/index.json) in **Plugins → Discover**. Installing the plugin alone downloads no engine and scans no notes.
 
+The [weekly check](https://github.com/bsbofmusic/dsh-keen/actions/workflows/weekly.yml) tests the latest stable Keen release on Linux x86_64 and ARM64 with both the minimum and latest DSH versions. When the plugin changes, Discover points to the exact release commit after the published package passes verification. Use **Discover** to update a pinned installation.
+
 ## Connect
 
 Run one command in chat. Local setup requires a **Linux x86_64 or aarch64** DSH host. Use absolute paths on that host. You can connect to a dedicated MCP endpoint from any DSH host.
