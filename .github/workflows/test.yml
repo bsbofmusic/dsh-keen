@@ -26,10 +26,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/host" --ignore-scripts --no-save --no-audit --no-fund \
             "@deepseek-ai/dsh-app-boot@$DSH_VERSION" "@deepseek-ai/dsh-mcp-manager@$DSH_VERSION"
           cd "$RUNNER_TEMP"
+          tag=v0.8.1
           archive=keen-cli-x86_64-unknown-linux-musl.tar.xz
-          curl -fsSL --retry 3 -o "$archive" "https://github.com/bsbofmusic/keen/releases/download/v0.6.5/$archive"
-          echo "587c99f65e1ea28580ace1b0cd23ed98e9c2cb35cc007e1949c96b24bb7e6955  $archive" | sha256sum -c -
+          digest=4b3f05f70140131d7e0282241022a99e671fe515116653b966c32c51e640b500
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/bsbofmusic/keen/releases/download/$tag/$archive"
+          echo "$digest  $archive" | sha256sum -c --strict -
           tar -xf "$archive" --strip-components=1 keen-cli-x86_64-unknown-linux-musl/keen
+          ./keen --version | jq -e --arg version "${tag#v}" '.name == "keen" and .version == $version'
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Test the bridge without model credentials
         run: DSH_INSTALL_DIR="$RUNNER_TEMP/host" node --test

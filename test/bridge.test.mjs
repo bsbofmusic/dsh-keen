@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 
-// Use the host's loader and manager. The distributed bundle has no JS entry.
+// Use the host's loader and manager without changing an installed profile.
 const host = createRequire(resolve(process.env.DSH_INSTALL_DIR, 'package.json'))
 const { Context } = await import(host.resolve('@deepseek-ai/cordis'))
 const { loadOverlayPatches, composeEntries, evaluatePluginCompatibility } = await import(host.resolve('@deepseek-ai/dsh-app-boot'))
@@ -63,62 +63,45 @@ test('a vault path builds a private offline index, leaving existing config and n
   assert.notEqual(fresh.env.KEEN_INDEX_DIR, env.KEEN_INDEX_DIR)
   assert(existsSync(join(fresh.env.KEEN_INDEX_DIR, 'collections', 'notes.sqlite')))
   assert.deepEqual(readFileSync(env.KEEN_CONFIG), before)
-  await assert.rejects(prepare({ source: join(root, 'missing') }, profile, signal))
+  await assert.rejects(prepare({ source: join(root, 'missing') }, profile, signal), ({ message }) => {
+    assert(!message.includes(root))
+    assert.match(message, /path/i)
+    return true
+  })
   await assert.rejects(prepare({ source: env.KEEN_CONFIG, indexDir: join(root, 'unknown-index') }, profile, signal))
 })
 
-test('legacy indexes stay searchable and only suggest manual migration with the active paths', { skip: process.platform === 'win32' }, async t => {
+test('an unsupported index stays untouched on reconnect and on a repeat folder setup', async t => {
   const { prepare } = await import('../setup.mjs')
-  const home = mkdtempSync(join(tmpdir(), 'keen legacy-'))
+  const home = mkdtempSync(join(tmpdir(), 'keen-private-'))
+  t.after(() => rmSync(home, { recursive: true }))
   const profile = { home, name: 'demo' }
-  const cache = join(home, 'cache', 'dsh-keen', 'demo', `${process.platform}-${process.arch}`)
-  const command = join(cache, 'keen')
-  const source = join(home, 'notes.toml')
-  const log = join(home, 'calls')
-  const path = process.env.PATH
-  t.after(() => { process.env.PATH = path; rmSync(home, { recursive: true }) })
-  mkdirSync(cache, { recursive: true })
-  writeFileSync(source, '')
-  writeFileSync(command, `#!/bin/sh
-echo "$1" >> "$PATH/calls"
-case "$1" in
-  --version) echo '{"name":"keen","version":"0.7.0"}' ;;
-  mcp) echo '--index-dir' ;;
-  status) echo '{"collections":[{"built":true,"chunks":1,"vector_backend":"sqlite-vec"}]}' ;;
-  *) echo "$KEEN_CONFIG" > "$PATH/calls.config"
-     echo "$KEEN_INDEX_DIR" > "$PATH/calls.index"
-     echo 'secret uses legacy vectors. Run \`keen migrate --collection <name>\` before indexing' >&2
-     exit 1 ;;
-esac\n`, { mode: 0o700 })
-  process.env.PATH = home
-  t.mock.method(globalThis, 'fetch', assert.fail)
   const signal = AbortSignal.timeout(5000)
-  for (const input of [home, source]) {
-    await assert.rejects(prepare({ source: input }, profile, signal), ({ message }) => {
-      const config = readFileSync(log + '.config', 'utf8').trim()
-      const index = readFileSync(log + '.index', 'utf8').trim()
-      assert(message.includes(`'${command}' migrate --collection all --config '${config}' --index-dir '${index}'`))
-      assert.match(message, /back up.*retry \/keen/is)
-      assert.doesNotMatch(message, /secret|<name>/)
+  const source = join(home, 'vault')
+  mkdirSync(source)
+  writeFileSync(join(source, 'note.md'), '# Private\n\nKeep this.\n')
+  const { env } = await prepare({ source }, profile, signal)
+  const file = join(env.KEEN_INDEX_DIR, 'collections', 'notes.sqlite')
+  const before = readFileSync(file)
+  before.writeUInt32BE(0x4b45454e, 68) // Previous application_id in the SQLite header.
+  writeFileSync(file, before)
+  for (const args of [{ source: env.KEEN_CONFIG, indexDir: env.KEEN_INDEX_DIR }, { source }]) {
+    await assert.rejects(prepare(args, profile, signal), ({ message }) => {
+      assert.match(message, /fresh index directory/i)
+      assert(!message.includes(home))
       return true
     })
+    assert.deepEqual(readFileSync(file), before)
   }
-  for (const args of [{ source: 'local' }, { source, indexDir: home }]) {
-    let hint
-    const config = await prepare(args, profile, signal, text => { hint = text })
-    assert.equal(config.command, command)
-    assert.match(hint, /read-only/i)
-    assert.match(hint, args.indexDir ? /reconnect.*Connectors/i : /retry \/keen/i)
-    if (args.indexDir) assert.doesNotMatch(hint, /retry \/keen/i)
-  }
-  assert.deepEqual(readFileSync(log, 'utf8').trim().split('\n').filter(c => !['--version', 'mcp'].includes(c)), ['init', 'index', 'status', 'status'])
 })
 
 test('a remote endpoint needs no host files and accepts no inline credentials', async () => {
   assert.ok(pkg.exports['.'], 'missing first-run entry')
   const { prepare } = await import('../setup.mjs')
   const url = 'https://example.org/mcp/keen'
-  assert.deepEqual(await prepare({ source: url }), { serverName: 'keen', transport: 'streamable-http', url })
+  for (const source of [url, 'http://127.0.0.1:8080/mcp/keen']) {
+    assert.deepEqual(await prepare({ source }), { serverName: 'keen', transport: 'streamable-http', url: source })
+  }
   for (const source of ['https://user:password@example.org', url + '?token=bad', 'http://example.org/keen']) {
     await assert.rejects(prepare({ source }))
   }
@@ -140,16 +123,15 @@ test('only explicitly selected non-default collections get indexed', async t => 
   assert(!existsSync(join(env.KEEN_INDEX_DIR, 'collections', 'other.sqlite')))
 })
 
-test('an unverified release cannot publish an executable', async t => {
+test('Linux x64 rejects an unverified x86_64 executable', async t => {
+  t.mock.property(process, 'arch', 'x64')
   const { download } = await import('../download.mjs')
   const root = mkdtempSync(join(tmpdir(), 'dsh-keen-check-'))
   t.after(() => rmSync(root, { recursive: true }))
-  const files = ['x86_64-unknown-linux-musl.tar.xz', 'aarch64-unknown-linux-musl.tar.xz', 'x86_64-pc-windows-msvc.zip',
-    'x86_64-apple-darwin.tar.xz', 'aarch64-apple-darwin.tar.xz']
-  const assets = files.map(file => ({ name: 'keen-cli-' + file, digest: 'sha256:' + '0'.repeat(64), size: 3 }))
+  const assets = [{ name: 'keen-cli-x86_64-unknown-linux-musl.tar.xz', digest: 'sha256:' + '0'.repeat(64), size: 3 }]
   t.mock.method(globalThis, 'fetch', async url => url.includes('/latest')
-    ? Response.json({ tag_name: 'v0.6.5', assets }) : new Response('bad'))
-  await assert.rejects(download(root, 'keen', AbortSignal.timeout(3000)), /checksum/)
+    ? Response.json({ tag_name: 'v0.8.1', assets }) : new Response('bad'))
+  await assert.rejects(download(join(root, 'keen'), AbortSignal.timeout(3000)), /checksum/)
   assert(!existsSync(join(root, 'keen')))
 })
 
@@ -174,6 +156,10 @@ test('a protected or occupied connection never triggers a download or edit', asy
   delete entry.options.config.cwd
   entry.options.config.command = '/opt/keen/bin/keen'
   await assert.rejects(run(), /custom/)
+  const oldCommand = join(home, 'cache', 'dsh-keen', 'test', `linux-${process.arch}`, 'keen')
+  entry.options.config.command = oldCommand
+  await assert.rejects(run(), /custom/)
+  assert.equal(entry.options.config.command, oldCommand)
   entry.options.config = { ...row.config, env: { KEEN_INDEX_DIR: '/existing' } }
   await assert.rejects(run(), /custom/)
   entry.options.config = row.config
@@ -188,6 +174,13 @@ test('a protected or occupied connection never triggers a download or edit', asy
   ctx.mcpManager.list = () => [{ name: 'keen', status: { state: 'connected', toolCount: 1 } }]
   await assert.rejects(run(), /inactive/)
   entry.disabled = true
+  ctx.mcpManager.list = () => []
+  ctx.mcpClientHost = { validate: c => c, async probe() { throw new Error('private gateway diagnostic') } }
+  await assert.rejects(run(), ({ message }) => {
+    assert.match(message, /probe/i)
+    assert.doesNotMatch(message, /private/)
+    return true
+  })
   writeFileSync(join(home, 'cordis.patch.yml'), '- id: dsh-keen-server\n  config: { serverName: keen, transport: streamable-http, url: https://existing.example.org/mcp/keen }\n')
   await assert.rejects(run(), /shared/i)
   assert.equal(net.mock.callCount(), 0)

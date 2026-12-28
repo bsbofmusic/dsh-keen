@@ -1,6 +1,6 @@
 {
   "name": "dsh-keen",
-  "version": "0.2.7",
+  "version": "0.3.0",
   "description": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only.",
   "author": "bsbofmusic",
   "license": "MITNC-1.0",

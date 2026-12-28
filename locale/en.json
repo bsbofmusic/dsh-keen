@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "The sharpest hybrid search blade for Markdown in DSH. Search your local notes and history by both exact words and meaning, read-only. No settings UI yet; configure via Keen CLI, config.toml, or your agent.",
+    "description": "Search Markdown and read the original lines. On Linux x86_64 or aarch64 with Keen 0.8+, use /keen with a folder for offline keyword search or /keen local to reuse your index. Any DSH host can connect to a dedicated MCP URL. Manage the connection in Plugins → Connectors.",
     "detail": "README.md"
   }
 }
