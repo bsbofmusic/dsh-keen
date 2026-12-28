@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "给 DSH 装上 keen 这把超轻量级 Markdown 搜索刀。一条 /keen 命令接上笔记库。默认离线关键词检索，配置嵌入和重排后可按意思搜。结果精确到文件和行号，只读不改原文。",
+    "description": "给 DSH 装上 keen。超轻量级 Markdown 搜索刀。一条 /keen 命令接上笔记库。默认离线关键词检索。配好嵌入和重排，按意思搜。结果给出文件和行号。只读，不改原文。",
     "detail": "README.zh.md"
   }
 }

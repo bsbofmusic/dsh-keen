@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Keen",
-    "description": "Mount keen, the ultra-lightweight Markdown search blade, into DSH. One /keen command attaches your notes. Offline keyword search by default; search by meaning once embeddings and a reranker are configured. Results come with file paths and line numbers. Read-only.",
+    "description": "Mount keen into DSH. An ultra-lightweight Markdown search blade. One /keen command attaches your notes. Offline keyword search by default. Configure embeddings and a reranker, then search by meaning. Results include the file and line numbers. Read-only. The source is not edited.",
     "detail": "README.md"
   }
 }

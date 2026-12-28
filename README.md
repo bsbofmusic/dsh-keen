@@ -2,18 +2,18 @@
 
 [简体中文](README.zh.md) · [Keen engine](https://github.com/bsbofmusic/keen) · [Releases](https://github.com/bsbofmusic/dsh-keen/releases)
 
-**Mount keen, the ultra-lightweight Markdown search blade, into DeepSeek Harness.**
+**Mount keen into DeepSeek Harness. An ultra-lightweight Markdown search blade.**
 
-One `/keen` command in chat attaches your notes. The agent gets passages with file paths and line numbers. Your Markdown is never edited.
+One `/keen` command in chat attaches your notes. It returns passages, file paths and line numbers. Read-only. Your Markdown is not edited.
 
-## Why dsh-keen
+## What it does
 
-- **One command, four ways in.** `/keen /path/to/notes` builds a private offline keyword index; `/keen local` reuses the existing index; `/keen <toml>` connects through a config; `/keen <MCP URL>` connects to a remote endpoint from any DSH host.
-- **keen's full power, unchanged.** It connects straight to keen over MCP: offline keyword search by default, search by meaning once embeddings and a reranker are configured in Keen, and `mode="lexical"` for pure lexical search.
-- **Installing downloads nothing and scans nothing.** The plugin alone pulls no engine and reads no notes.
-- **Engine on demand, downloads verified.** Local setup prefers Keen 0.8+ on `PATH`, then the profile's cache. Only if neither exists does it download the official release, check it against GitHub's SHA-256 digest, and refuse to install on a mismatch.
-- **Clean and isolated.** It never changes `PATH` or installs a daemon. Data and binary caches are kept per profile.
-- **One bad collection doesn't stop the rest.** When reusing an index, unreadable collections are reported and healthy ones stay searchable.
+- **One command. Four ways in.** `/keen /path/to/notes` builds a private offline keyword index. `/keen local` reuses the existing index. `/keen <toml>` connects through a config. `/keen <MCP URL>` connects to a remote endpoint. Works from any DSH host.
+- **keen's full power, unchanged.** It connects straight to keen over MCP. Offline keyword search by default. Configure embeddings and a reranker in Keen, and search by meaning. For pure lexical search, pass `mode="lexical"`.
+- **Installing downloads nothing. Scans nothing.** The plugin alone pulls no engine and reads no notes.
+- **Engine on demand. Downloads verified.** Local setup prefers Keen 0.8+ on `PATH`, then the profile's cache. Only if neither exists does it download the official release and check it against GitHub's SHA-256 digest. A mismatch is not installed.
+- **No environment changes. Isolated per profile.** It never changes `PATH`. It installs no daemon. Data and binary caches are kept per profile.
+- **One bad collection does not stop the rest.** When reusing an index, unreadable collections are reported. Healthy ones stay searchable.
 
 ## Install
 
