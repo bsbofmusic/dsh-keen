@@ -26,13 +26,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          BASE_REF: ${{ github.event.workflow_run.pull_requests[0].base.ref }}
+          BASE_SHA: ${{ github.event.workflow_run.pull_requests[0].base.sha }}
         shell: bash
         run: |
-          api="repos/$GITHUB_REPOSITORY/pulls"
-          pr=$(gh api -X GET "$api" -f state=open -f base=main -f "head=$GITHUB_REPOSITORY_OWNER:$BRANCH" |
+          api="repos/$GITHUB_REPOSITORY"
+          if [[ -z $BASE_SHA && -z $BASE_REF ]]; then
+            BASE_SHA=$(gh api "$api/commits/$SHA" | jq -er '.parents[0].sha')
+          elif [[ $BASE_REF != main || -z $BASE_SHA ]]; then
+            exit 0
+          fi
+          pr=$(gh api -X GET "$api/pulls" -f state=open -f base=main -f "head=$GITHUB_REPOSITORY_OWNER:$BRANCH" |
             jq -r '.[] | select(.state == "open" and .draft == false and .user.login == "dependabot[bot]" and
-              .base.ref == "main" and .head.repo.full_name == env.GITHUB_REPOSITORY and
+              .base.ref == "main" and .base.sha == env.BASE_SHA and .head.repo.full_name == env.GITHUB_REPOSITORY and
               .head.ref == env.BRANCH and .head.sha == env.SHA) | .number')
-          if [[ -n $pr ]]; then
-            gh api "$api/$pr/merge" -X PUT -f sha="$SHA" -f merge_method=squash | jq -e .merged
+          [[ -n $pr ]] || exit 0
+          main=$(gh api "$api/git/ref/heads/main" | jq -er .object.sha)
+          if [[ $main == "$BASE_SHA" ]]; then
+            gh api "$api/pulls/$pr/merge" -X PUT -f sha="$SHA" -f merge_method=squash | jq -e .merged
           fi
